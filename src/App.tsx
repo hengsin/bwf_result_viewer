@@ -25,7 +25,7 @@ import {
   type ResolvedTheme,
   type ThemePreference,
 } from './lib/theme'
-import { getCurrentWeekDays, getCurrentYearAndMonth, getTodayIsoDate, isValidTimeZone } from './lib/time'
+import { getCurrentWeekDays, getCurrentYearAndMonth, getIsoWeekMonday, getTodayIsoDate, isValidTimeZone } from './lib/time'
 import {
   detectNewlyStartedMatchTimes,
   getMatchKey,
@@ -165,6 +165,27 @@ export default function App() {
     void todayIso
     return getCurrentYearAndMonth()
   }, [todayIso])
+
+  const visibleCalendarTournaments = useMemo(() => {
+    const currentWeekStart = weekDays[0]?.isoDate
+    if (!currentWeekStart) {
+      return calendarTournaments
+    }
+    return calendarTournaments.filter((tournament) => {
+      const week = Number(tournament.week)
+      if (!Number.isFinite(week) || week <= 0) {
+        return true
+      }
+      // Rows near a year boundary can belong to the previous/next ISO week-year.
+      let weekYear = currentYear
+      if (currentMonthUpper === 'JANUARY' && week >= 52) {
+        weekYear -= 1
+      } else if (currentMonthUpper === 'DECEMBER' && week <= 2) {
+        weekYear += 1
+      }
+      return getIsoWeekMonday(weekYear, week) >= currentWeekStart
+    })
+  }, [calendarTournaments, weekDays, currentYear, currentMonthUpper])
 
   const activeUrlDate = useMemo(() => extractTrailingIsoDate(url), [url])
   const activeTournamentId = useMemo(() => extractTournamentIdFromUrl(url), [url])
@@ -861,7 +882,7 @@ export default function App() {
         <CurrentMonthTournaments
           monthLabel={currentMonthLabel}
           year={currentYear}
-          tournaments={calendarTournaments}
+          tournaments={visibleCalendarTournaments}
           loading={calendarLoading}
           error={calendarError}
           resolvingId={resolvingTournamentId}

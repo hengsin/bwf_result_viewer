@@ -23,7 +23,7 @@ BWF tournament match schedule pages (for example `https://bwfworldtour.bwfbadmin
   - `GET /proxy/extranet/api/match-center/vue-tournament-detail?tmtId=<id>`
   - `GET /proxy/extranet/api/tournaments/day-matches?tournamentCode=<code>&date=<yyyy-mm-dd>&order=2&court=0`
   - Player hovercards also query `/proxy/extranet/api/vue-player-bio`, `vue-player-ranking-events`, `vue-player-ranking-current`, and `vue-player-ranking-highest`.
-- **Calendar discovery**: Fetches `/proxy/corporate/events/calendar/<year>/remaining/0/-1/` and parses the current month's events.
+- **Calendar discovery**: Fetches `/proxy/corporate/events/calendar/<year>/all/0/-1/` and parses the current month's events from the current week onward (the `all` filter is needed because BWF's `remaining` view omits tournaments that have already started).
 - **HTML fallback mode**: For non-tournament URLs, fetches the page HTML through the proxy (`/proxy/bwfworldtour/...`, `/proxy/bwfbadminton/...`, `/proxy/match-centre/...`, `/proxy/extranet/...`) and converts time strings (`YYYY-MM-DD HH:MM(:SS)` and `HH:MM AM/PM`) in text nodes to the local timezone.
 - **Cloudflare-compatible proxy**: Because BWF hosts sit behind Cloudflare bot management, `vite.config.ts` proxies requests using `curl` under the hood.
 

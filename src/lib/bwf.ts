@@ -191,12 +191,18 @@ export function parseCurrentMonthTournaments(html: string, monthNameUpper: strin
   return tournaments
 }
 
-/** Fetches the BWF corporate calendar page for `year` and returns tournaments for `monthNameUpper`. */
+/**
+ * Fetches the BWF corporate calendar page for `year` and returns tournaments for `monthNameUpper`.
+ *
+ * The calendar is requested with the `all` filter rather than `remaining`: BWF's `remaining`
+ * view omits tournaments that have already started, which hides the current week's events
+ * (e.g. on Sunday, every tournament in the Monday–Sunday week has already started).
+ */
 export async function fetchCurrentMonthTournaments(
   year: number,
   monthNameUpper: string,
 ): Promise<CalendarTournament[]> {
-  const res = await fetch(`${CORPORATE_BASE}/events/calendar/${year}/remaining/0/-1/`, {
+  const res = await fetch(`${CORPORATE_BASE}/events/calendar/${year}/all/0/-1/`, {
     headers: { accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8' },
   })
   if (!res.ok) {

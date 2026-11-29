@@ -378,6 +378,16 @@ export function getCurrentWeekDays(): WeekDayOption[] {
   })
 }
 
+/** Returns the `YYYY-MM-DD` date of the Monday that starts the given ISO-8601 week. */
+export function getIsoWeekMonday(year: number, week: number): string {
+  // ISO week 1 is the week containing January 4th.
+  const jan4 = new Date(Date.UTC(year, 0, 4))
+  const jan4DayOfWeek = jan4.getUTCDay() || 7
+  const monday = new Date(jan4)
+  monday.setUTCDate(jan4.getUTCDate() - (jan4DayOfWeek - 1) + (week - 1) * 7)
+  return formatIsoDate(monday.getUTCFullYear(), monday.getUTCMonth() + 1, monday.getUTCDate())
+}
+
 interface ContextDateParts {
   year: number
   month: number
