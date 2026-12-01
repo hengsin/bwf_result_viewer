@@ -1,7 +1,7 @@
 {
   "name": "bwf-match-schedule",
   "private": true,
-  "version": "1.0.4",
+  "version": "1.0.5",
   "description": "Fetch BWF tournament match schedule pages and display match times in your local timezone.",
   "type": "module",
   "main": "electron/main.cjs",
@@ -28,6 +28,7 @@
     "@capacitor/android": "^7.6.11",
     "@capacitor/browser": "^7.0.5",
     "@capacitor/core": "^7.6.11",
+    "@capacitor/local-notifications": "^7.0.7",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

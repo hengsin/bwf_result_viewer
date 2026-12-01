@@ -1,9 +1,13 @@
-const { app, BrowserWindow, Menu, ipcMain, net, session, shell } = require('electron')
+const { app, BrowserWindow, Menu, Notification, ipcMain, net, session, shell } = require('electron')
 const { readFile } = require('node:fs/promises')
 const http = require('node:http')
 const path = require('node:path')
 const pkg = require('../package.json')
 const { createUpdateChecker } = require('./updater.cjs')
+
+if (process.platform === 'win32') {
+  app.setAppUserModelId('com.bwflocaltime.app')
+}
 
 const APP_VERSION = (pkg && typeof pkg.version === 'string' && pkg.version) || app.getVersion()
 const ZOOM_STEPS = [0.5, 0.67, 0.75, 0.8, 0.9, 1.0, 1.1, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0]
@@ -326,6 +330,36 @@ app.whenReady().then(() => {
       return 1
     }
     return applyZoomFactor(win.webContents, factor)
+  })
+
+  ipcMain.handle('bwf:notify-supported', () => Notification.isSupported())
+
+  ipcMain.handle('bwf:notify', (event, payload) => {
+    if (!Notification.isSupported() || !payload || typeof payload !== 'object') {
+      return false
+    }
+    const title = typeof payload.title === 'string' ? payload.title.trim().slice(0, 200) : ''
+    const body = typeof payload.body === 'string' ? payload.body.trim().slice(0, 500) : ''
+    if (!title) {
+      return false
+    }
+    const win = BrowserWindow.fromWebContents(event.sender)
+    const notification = new Notification({
+      title,
+      body,
+      icon: path.join(__dirname, 'icons', 'icon-256.png'),
+    })
+    notification.on('click', () => {
+      if (win && !win.isDestroyed()) {
+        if (win.isMinimized()) {
+          win.restore()
+        }
+        win.show()
+        win.focus()
+      }
+    })
+    notification.show()
+    return true
   })
 
   void createWindow()

@@ -30,4 +30,14 @@ contextBridge.exposeInMainWorld('bwfDesktop', {
       ipcRenderer.removeListener('bwf:zoom-changed', listener)
     }
   },
+  isNotificationSupported: () => ipcRenderer.invoke('bwf:notify-supported'),
+  showNotification: (payload) => {
+    if (!payload || typeof payload !== 'object' || typeof payload.title !== 'string') {
+      return Promise.resolve(false)
+    }
+    return ipcRenderer.invoke('bwf:notify', {
+      title: payload.title,
+      body: typeof payload.body === 'string' ? payload.body : '',
+    })
+  },
 })

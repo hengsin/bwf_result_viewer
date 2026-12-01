@@ -49,3 +49,23 @@ async function openExtensionTab(activeTab) {
 chrome.action.onClicked.addListener((tab) => {
   void openExtensionTab(tab)
 })
+
+if (chrome.notifications?.onClicked) {
+  chrome.notifications.onClicked.addListener((notificationId) => {
+    void (async () => {
+      try {
+        await chrome.notifications.clear(notificationId)
+        const baseUrl = chrome.runtime.getURL(EXTENSION_ENTRY)
+        const [existing] = await chrome.tabs.query({ url: `${baseUrl}*` })
+        if (existing?.id !== undefined) {
+          await chrome.tabs.update(existing.id, { active: true })
+          if (existing.windowId !== undefined) {
+            await chrome.windows.update(existing.windowId, { focused: true })
+          }
+        }
+      } catch {
+        // Ignore errors when focusing the extension tab from a notification click.
+      }
+    })()
+  })
+}

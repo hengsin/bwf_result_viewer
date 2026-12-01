@@ -1,6 +1,13 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import type { MouseEvent, ReactNode } from 'react'
 import type { BwfPlayer, BwfTeam, DayMatch } from '../lib/bwf'
+import {
+  getInitialSystemNotificationPermission,
+  getSystemNotificationPermission,
+  requestSystemNotificationPermission,
+  showSystemNotification,
+} from '../lib/notifications'
+import type { SystemNotificationPermission } from '../lib/notifications'
 import { fetchPlayerProfile, getPlayerProfileUrl } from '../lib/playerProfile'
 import { formatLongDate, getBrowserTimeZone } from '../lib/time'
 import {
@@ -343,13 +350,6 @@ function renderScore(match: DayMatch, view: MatchTimeView, servingTeam: ServingT
   )
 }
 
-function getBrowserNotificationPermission(): NotificationPermission | 'unsupported' {
-  if (typeof window === 'undefined' || !('Notification' in window)) {
-    return 'unsupported'
-  }
-  return window.Notification.permission
-}
-
 function scrollIntoViewAsync(element: HTMLElement, options: ScrollIntoViewOptions): Promise<void> {
   const result = (element.scrollIntoView as (arg?: boolean | ScrollIntoViewOptions) => unknown)(options)
   if (result instanceof Promise) {
@@ -428,8 +428,8 @@ export function ScheduleView({
 
   const [pinnedKeyList, setPinnedKeyList] = useState<string[]>(() => loadPinnedMatchKeys())
   const [soundEnabled, setSoundEnabled] = useState<boolean>(() => loadAlertSoundEnabled())
-  const [notificationPermission, setNotificationPermission] = useState<NotificationPermission | 'unsupported'>(() =>
-    getBrowserNotificationPermission(),
+  const [notificationPermission, setNotificationPermission] = useState<SystemNotificationPermission>(() =>
+    getInitialSystemNotificationPermission(),
   )
   const [toasts, setToasts] = useState<MatchStartNotification[]>([])
   const [nowMs, setNowMs] = useState<number>(() => Date.now())
@@ -833,21 +833,12 @@ export function ScheduleView({
         playNotificationChime()
       }
 
-      if (typeof window !== 'undefined' && 'Notification' in window && window.Notification.permission === 'granted') {
-        for (const item of incoming) {
-          try {
-            const browserNotification = new window.Notification(item.title, {
-              body: item.body,
-              tag: item.matchKey,
-            })
-            browserNotification.onclick = () => {
-              window.focus()
-              browserNotification.close()
-            }
-          } catch {
-            // Browser notifications may fail in restricted contexts; in-app toast remains active.
-          }
-        }
+      for (const item of incoming) {
+        void showSystemNotification({
+          title: item.title,
+          body: item.body,
+          tag: item.matchKey,
+        })
       }
     },
     [soundEnabled],
@@ -883,33 +874,50 @@ export function ScheduleView({
     previousStatusByKeyRef.current = nextStatus
   }, [allViews, pinnedKeys, effectiveNowMs, scheduleScopeKey, dispatchStartNotifications])
 
-  const handleRequestNotificationPermission = useCallback(() => {
-    if (typeof window === 'undefined' || !('Notification' in window)) {
-      setNotificationPermission('unsupported')
-      return
+  useEffect(() => {
+    let cancelled = false
+    void getSystemNotificationPermission().then((permission) => {
+      if (!cancelled) {
+        setNotificationPermission(permission)
+      }
+    })
+    return () => {
+      cancelled = true
     }
-    void window.Notification.requestPermission()
+  }, [])
+
+  const handleRequestNotificationPermission = useCallback(() => {
+    void requestSystemNotificationPermission()
       .then((result) => {
         setNotificationPermission(result)
       })
       .catch(() => {
-        setNotificationPermission(getBrowserNotificationPermission())
+        void getSystemNotificationPermission().then((permission) => {
+          setNotificationPermission(permission)
+        })
       })
   }, [])
 
-  const handleTogglePin = useCallback((matchKey: string) => {
-    setNowMs(Date.now())
-    setPinnedKeyList((current) => {
-      const exists = current.includes(matchKey)
-      const next = exists ? current.filter((key) => key !== matchKey) : [...current, matchKey]
-      if (exists) {
-        notifiedKeysRef.current.delete(matchKey)
-        setToasts((activeToasts) => activeToasts.filter((toast) => toast.matchKey !== matchKey))
+  const handleTogglePin = useCallback(
+    (matchKey: string) => {
+      setNowMs(Date.now())
+      const isPinning = !pinnedKeys.has(matchKey)
+      setPinnedKeyList((current) => {
+        const exists = current.includes(matchKey)
+        const next = exists ? current.filter((key) => key !== matchKey) : [...current, matchKey]
+        if (exists) {
+          notifiedKeysRef.current.delete(matchKey)
+          setToasts((activeToasts) => activeToasts.filter((toast) => toast.matchKey !== matchKey))
+        }
+        savePinnedMatchKeys(next)
+        return next
+      })
+      if (isPinning && notificationPermission === 'default') {
+        handleRequestNotificationPermission()
       }
-      savePinnedMatchKeys(next)
-      return next
-    })
-  }, [])
+    },
+    [pinnedKeys, notificationPermission, handleRequestNotificationPermission],
+  )
 
   const handleToggleSound = useCallback((enabled: boolean) => {
     setSoundEnabled(enabled)

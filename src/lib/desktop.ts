@@ -4,11 +4,18 @@ const MAX_ZOOM_FACTOR = 3.0
 
 export type DesktopZoomAction = 'in' | 'out' | 'reset'
 
+export interface DesktopNotificationPayload {
+  title: string
+  body: string
+}
+
 export interface DesktopBridge {
   getZoomFactor: () => Promise<number>
   zoom: (action: DesktopZoomAction) => Promise<number>
   setZoomFactor: (factor: number) => Promise<number>
   onZoomChanged: (callback: (factor: number) => void) => () => void
+  isNotificationSupported?: () => Promise<boolean>
+  showNotification?: (payload: DesktopNotificationPayload) => Promise<boolean>
 }
 
 declare global {

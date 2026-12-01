@@ -1,5 +1,6 @@
 import { useEffect, useId, useState } from 'react'
 import type { MouseEvent, RefObject } from 'react'
+import type { SystemNotificationPermission } from '../lib/notifications'
 import type { CountryOption, CourtFocusTarget, PinnedMatchHint } from '../lib/schedule'
 
 export interface CourtSummary {
@@ -36,7 +37,7 @@ interface CourtSidebarProps {
   pinnedMatches: PinnedSidebarItem[]
   onUnpinMatch: (matchKey: string) => void
   onJumpToMatch: (anchorId: string, clearFiltersIfHidden: boolean) => void
-  notificationPermission: NotificationPermission | 'unsupported'
+  notificationPermission: SystemNotificationPermission
   onRequestNotificationPermission: () => void
   soundEnabled: boolean
   onToggleSound: (enabled: boolean) => void
@@ -325,12 +326,12 @@ export function CourtSidebar({
                     className="sidebar-action-btn"
                     onClick={onRequestNotificationPermission}
                   >
-                    Enable browser alerts
+                    Enable system alerts
                   </button>
                 ) : notificationPermission === 'granted' ? (
-                  <span className="alert-status-note is-active">Browser alerts on</span>
+                  <span className="alert-status-note is-active">System alerts on</span>
                 ) : notificationPermission === 'denied' ? (
-                  <span className="alert-status-note">Browser alerts blocked</span>
+                  <span className="alert-status-note">System alerts blocked</span>
                 ) : null}
 
                 <div className="sidebar-sound-row">
