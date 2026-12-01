@@ -1,4 +1,4 @@
-import { EXTRANET_BASE } from './bwf'
+import { bwfFetch, EXTRANET_BASE, withBwfHeaders } from './bwf'
 import type { BwfPlayer } from './bwf'
 import { toSafeHttpsUrl } from './schedule'
 
@@ -147,7 +147,7 @@ function pickBestRankingEvent(
 
 async function fetchJsonSafely<T>(url: string): Promise<T | null> {
   try {
-    const res = await fetch(url)
+    const res = await bwfFetch(url, withBwfHeaders())
     if (!res.ok) {
       return null
     }

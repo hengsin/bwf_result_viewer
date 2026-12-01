@@ -618,10 +618,16 @@ body {
   outline-offset: 2px;
 }
 
+html,
+body {
+  overflow-x: clip;
+}
+
 .app {
   max-width: 1280px;
   margin: 0 auto;
-  padding: 16px 24px 44px;
+  padding: max(16px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right))
+    max(44px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -1057,12 +1063,12 @@ body {
   color: var(--text-secondary);
 }
 
-/* Current month tournaments — compact hairline directory, zero nested card cages */
-.month-tournaments {
+/* Week tournaments — compact hairline directory, zero nested card cages */
+.week-tournaments {
   gap: 8px;
 }
 
-.month-tournaments-header {
+.week-tournaments-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1070,30 +1076,56 @@ body {
   flex-wrap: wrap;
 }
 
-.month-tournaments-title-group {
+.week-tournaments-title-group {
   display: flex;
   align-items: baseline;
   gap: 10px;
   flex-wrap: wrap;
 }
 
-.month-tournaments-heading {
+.week-tournaments-heading {
   margin: 0;
 }
 
-.month-tournaments-count {
+.week-tournaments-count {
   font-size: var(--text-sm);
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   color: var(--text-muted);
 }
 
-.month-tournaments-body[hidden] {
+.week-tournaments-range {
+  font-size: var(--text-sm);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+
+.week-tournaments-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.week-select-label {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.interval-select.week-select {
+  flex: 1 1 220px;
+  min-inline-size: 0;
+  max-inline-size: 360px;
+}
+
+.week-tournaments-body[hidden] {
   display: none;
 }
 
-.month-tournaments-status,
-.month-tournaments-empty {
+.week-tournaments-status,
+.week-tournaments-empty {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -1104,7 +1136,7 @@ body {
   color: var(--text-muted);
 }
 
-.month-tournaments-error {
+.week-tournaments-error {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1118,7 +1150,7 @@ body {
   color: var(--danger);
 }
 
-.month-retry-btn {
+.week-retry-btn {
   min-block-size: 34px;
   padding: 5px 12px;
   font-size: var(--text-sm);
@@ -1817,6 +1849,7 @@ progress.loading-spinner.is-sm:indeterminate {
 
   .country-select::picker-icon,
   .interval-select::picker-icon {
+    flex: none;
     color: var(--text-muted);
     transition: transform var(--dur-fast) var(--ease-out);
   }
@@ -2101,6 +2134,7 @@ progress.loading-spinner.is-sm:indeterminate {
 }
 
 .court-nav-link {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -3188,6 +3222,13 @@ progress.loading-spinner.is-sm:indeterminate {
   }
 }
 
+/* Mobile sidebar drawer trigger & chrome (hidden on desktop) */
+.mobile-sidebar-bar,
+.mobile-drawer-backdrop,
+.mobile-drawer-header {
+  display: none;
+}
+
 /* Responsive layout */
 @media (max-width: 900px) {
   .app-header {
@@ -3203,7 +3244,7 @@ progress.loading-spinner.is-sm:indeterminate {
 
 @media (max-width: 859px) {
   html {
-    scroll-padding-top: 120px;
+    scroll-padding-top: 72px;
   }
 
   .controls-secondary-grid {
@@ -3211,106 +3252,379 @@ progress.loading-spinner.is-sm:indeterminate {
   }
 
   .week-day-grid {
-    display: flex;
-    overflow-x: auto;
-    scroll-snap-type: x proximity;
-    scrollbar-width: thin;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    overflow: hidden;
   }
 
   .week-day-btn {
-    flex: 0 0 calc((100% - 2px) / 3);
-    min-inline-size: 108px;
-    padding: 7px 9px;
-    scroll-snap-align: start;
+    min-inline-size: 0;
+    padding: 7px 8px;
   }
 
   .schedule--with-sidebar {
     grid-template-columns: minmax(0, 1fr);
-    gap: 16px;
+    gap: 10px;
   }
 
   .court-sidebar {
-    position: static;
+    position: sticky;
+    top: 0;
+    z-index: 40;
   }
 
-  .court-sidebar-panel {
-    padding: 14px;
-    gap: 13px;
-    max-block-size: none;
-    overflow-y: visible;
+  .court-sidebar.is-mobile-open {
+    z-index: 950;
   }
 
-  .court-sidebar-current {
-    flex-direction: row;
-    align-items: baseline;
-    flex-wrap: wrap;
-    gap: 6px 10px;
+  .mobile-sidebar-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: var(--radius-md);
+    background: var(--panel);
+    border: 1px solid var(--panel-border-strong);
+    box-shadow: 0 2px 10px var(--shadow-ambient);
   }
 
-  .court-sidebar-active-meta {
-    margin-inline-start: auto;
-  }
-
-  .court-nav {
-    overflow-x: auto;
-    overflow-y: hidden;
-  }
-
-  .court-nav-list {
-    flex-direction: row;
-    gap: 4px;
-  }
-
-  .court-nav-item {
-    flex: 0 0 auto;
-  }
-
-  .court-nav-link {
-    border-inline-start: none;
+  .mobile-menu-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-block-size: 38px;
     padding: 6px 11px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--panel-border-strong);
+    background: var(--panel-subtle);
+    color: var(--text);
+    font: inherit;
+    font-size: var(--text-sm);
+    font-weight: 600;
+    cursor: pointer;
+    flex: none;
+  }
+
+  .mobile-menu-btn:hover {
+    background: var(--panel-hover);
+  }
+
+  .mobile-menu-indicator {
+    inline-size: 7px;
+    block-size: 7px;
+    border-radius: 50%;
+    background: var(--brand-crimson);
+    flex: none;
+  }
+
+  .mobile-sidebar-summary {
+    display: flex;
+    align-items: baseline;
+    justify-content: flex-end;
+    gap: 6px;
+    min-width: 0;
+    flex: 1;
+    overflow: hidden;
+  }
+
+  .mobile-sidebar-court {
+    font-family: var(--font-display);
+    font-size: 1.05rem;
+    font-weight: 800;
+    color: var(--text);
     white-space: nowrap;
   }
 
-  .court-nav-link:is(:target-current, .target-current) {
-    border-inline-start-color: transparent;
-    box-shadow: inset 0 -2px 0 var(--brand-crimson);
+  .mobile-sidebar-meta {
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .mobile-drawer-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 940;
+    background: rgba(0, 0, 0, 0.48);
+    backdrop-filter: blur(2px);
+  }
+
+  .court-sidebar-panel {
+    position: fixed;
+    inset-block: 0;
+    inset-inline-start: 0;
+    z-index: 950;
+    inline-size: min(320px, 86vw);
+    max-block-size: 100dvh;
+    border-radius: 0 var(--radius-lg) var(--radius-lg) 0;
+    border-inline-start: 0;
+    padding: max(14px, env(safe-area-inset-top)) 14px max(20px, env(safe-area-inset-bottom))
+      max(14px, env(safe-area-inset-left));
+    gap: 12px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    transform: translateX(-105%);
+    visibility: hidden;
+    pointer-events: none;
+    transition:
+      transform var(--dur-base) var(--ease-out),
+      visibility var(--dur-base) var(--ease-out);
+  }
+
+  .court-sidebar-panel.is-mobile-open {
+    transform: translateX(0);
+    visibility: visible;
+    pointer-events: auto;
+  }
+
+  .mobile-drawer-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--panel-border);
+  }
+
+  .mobile-drawer-title {
+    font-family: var(--font-display);
+    font-size: 1.15rem;
+    font-weight: 800;
+    color: var(--text);
+  }
+
+  .mobile-drawer-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-inline-size: 38px;
+    min-block-size: 38px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--panel-border-strong);
+    background: var(--panel-subtle);
+    color: var(--text);
+    font-size: 1.25rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  .mobile-drawer-close:hover {
+    background: var(--panel-hover);
+  }
+
+  .sidebar-section + .sidebar-section {
+    padding-top: 10px;
   }
 
   .court-block {
-    scroll-margin-top: 24px;
+    scroll-margin-top: 68px;
   }
 
   .toast-tray {
-    inset: auto 12px 12px 12px;
+    inset: auto max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom))
+      max(12px, env(safe-area-inset-left));
     max-inline-size: calc(100vw - 24px);
   }
 }
 
 @media (max-width: 560px) {
   .app {
-    padding: 14px 14px 36px;
-    gap: 14px;
+    padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right))
+      max(28px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+    gap: 10px;
+  }
+
+  .app-header {
+    gap: 8px;
+    padding-bottom: 10px;
+  }
+
+  .app-header-brand {
+    gap: 10px;
+  }
+
+  .brand-mark {
+    inline-size: 34px;
+    block-size: 34px;
+    border-radius: 8px;
+  }
+
+  .app-header h1 {
+    font-size: 1.45rem;
+  }
+
+  .app-subtitle {
+    font-size: var(--text-xs);
+    line-height: 1.35;
   }
 
   .controls {
-    padding: 14px;
-    gap: 12px;
+    padding: 12px;
+    gap: 10px;
   }
 
-  .content-area:not(:has(.schedule)) {
-    padding: 16px;
-  }
-
-  .schedule-header {
-    padding: 14px 16px 12px;
+  .control-help {
+    font-size: var(--text-xs);
+    line-height: 1.35;
   }
 
   .control-input-row {
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
+    gap: 6px;
   }
 
   .control-input-row .url-input {
-    flex: 1 1 200px;
+    flex: 1 1 auto;
+    min-inline-size: 0;
+    font-size: 1rem;
+    padding: 8px 10px;
+  }
+
+  .control-input-row .btn {
+    flex: none;
+    padding: 8px 12px;
+  }
+
+  .tz-input,
+  .interval-select,
+  .country-select {
+    font-size: 0.9375rem;
+  }
+
+  .week-day-btn {
+    padding: 6px 6px;
+  }
+
+  .week-day-name {
+    font-size: var(--text-sm);
+  }
+
+  .week-today-badge {
+    font-size: 0.6875rem;
+    gap: 3px;
+  }
+
+  .week-day-date {
+    font-size: 0.6875rem;
+  }
+
+  .week-tournaments-header {
+    gap: 6px;
+  }
+
+  .week-tournaments-controls {
+    inline-size: 100%;
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+
+  .week-select-label {
+    display: none;
+  }
+
+  .interval-select.week-select {
+    flex: 1 1 auto;
+    max-inline-size: none;
+    min-inline-size: 0;
+    font-size: var(--text-sm);
+    padding: 7px 10px;
+    min-block-size: 38px;
+  }
+
+  .week-tournaments-controls .sidebar-text-btn {
+    flex: none;
+    white-space: nowrap;
+  }
+
+  .tournament-list {
+    grid-template-columns: minmax(0, 1fr);
+    max-block-size: 260px;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .tournament-item-btn {
+    min-block-size: 42px;
+    padding: 6px 10px;
+  }
+
+  .sidebar-refresh {
+    gap: 8px;
+  }
+
+  .sidebar-refresh-btn {
+    padding: 8px 12px;
+    min-block-size: 38px;
+  }
+
+  .sidebar-filters {
+    gap: 8px;
+  }
+
+  .sidebar-field {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .sidebar-field-label {
+    flex: none;
+  }
+
+  .country-select {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+    padding-block: 7px;
+    min-block-size: 38px;
+  }
+
+  .sidebar-pinned .sidebar-empty-hint {
+    display: none;
+  }
+
+  .content-area:not(:has(.schedule)) {
+    padding: 14px;
+  }
+
+  .schedule-header {
+    padding: 12px 13px 10px;
+  }
+
+  .schedule-title {
+    font-size: 1.35rem;
+  }
+
+  .court-heading-row {
+    padding: 9px 12px;
+  }
+
+  .match-row {
+    padding: 11px 12px;
+    gap: 7px;
+  }
+
+  .match-row.status-live,
+  .match-row.status-live.is-pinned {
+    padding-inline-start: 10px;
+  }
+
+  .match-time {
+    padding-bottom: 6px;
+  }
+
+  .match-time-date {
+    display: none;
+  }
+
+  .match-actions {
+    padding-top: 6px;
   }
 
   .theme-segmented {
@@ -3322,6 +3636,7 @@ progress.loading-spinner.is-sm:indeterminate {
     flex: 1 1 auto;
     gap: 5px;
     padding: 5px 8px;
+    font-size: var(--text-xs);
   }
 }
 
@@ -3645,7 +3960,8 @@ progress.loading-spinner.is-sm:indeterminate {
 
 @media (max-width: 560px) {
   .update-banner {
-    inset: auto 12px 12px 12px;
+    inset: auto max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom))
+      max(12px, env(safe-area-inset-left));
     max-inline-size: calc(100vw - 24px);
   }
 }

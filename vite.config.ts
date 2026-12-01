@@ -1,5 +1,5 @@
 import react from '@vitejs/plugin-react'
-import { defineConfig, type Connect, type Plugin } from 'vite'
+import { createLogger, defineConfig, type Connect, type Plugin } from 'vite'
 import { execFileSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version?: string }
-const APP_VERSION = pkg.version ?? '1.0.3'
+const APP_VERSION = pkg.version ?? '1.0.4'
 
 // Proxy the BWF backend hosts so the browser can fetch them without CORS issues.
 // /proxy/<name>/... -> https://<host>/...
@@ -82,11 +82,11 @@ const attachBwfMiddlewares = (middlewares: Connect.Server) => {
     })
   }
 
-  proxyTo('/proxy/extranet', 'https://extranet-lv.bwfbadminton.com', 'application/json', 'application/json')
+  // Only non-CORS HTML fallback hosts need proxying on web; all Extranet JSON APIs
+  // (tournament list, schedules, player profiles) are fetched directly by the browser.
   proxyTo('/proxy/bwfworldtour', 'https://bwfworldtour.bwfbadminton.com', 'text/html', 'text/html')
   proxyTo('/proxy/match-centre', 'https://match-centre.bwfbadminton.com', 'text/html', 'text/html')
   proxyTo('/proxy/bwfbadminton', 'https://bwfbadminton.com', 'text/html', 'text/html')
-  proxyTo('/proxy/corporate', 'https://corporate.bwfbadminton.com', 'text/html', 'text/html')
 }
 
 const bwfProxyPlugin = (): Plugin => ({
@@ -99,12 +99,30 @@ const bwfProxyPlugin = (): Plugin => ({
   },
 })
 
+// LightningCSS does not yet recognize these newer CSS4 pseudo-classes/elements
+// even though browsers support them and LightningCSS preserves them in the output.
+const KNOWN_LIGHTNINGCSS_WARNINGS = /\[lightningcss minify\].*'(?:slider-fill|target-current|interest-source)'/
+
+function createFilteredLogger() {
+  const logger = createLogger()
+  const originalWarn = logger.warn.bind(logger)
+  logger.warn = (msg, options) => {
+    if (KNOWN_LIGHTNINGCSS_WARNINGS.test(msg)) {
+      return
+    }
+    originalWarn(msg, options)
+  }
+  return logger
+}
+
 export default defineConfig(({ mode }) => {
+  const customLogger = createFilteredLogger()
   const define = {
     __APP_VERSION__: JSON.stringify(APP_VERSION),
   }
   if (mode === 'extension') {
     return {
+      customLogger,
       base: './',
       define,
       plugins: [react()],
@@ -115,6 +133,7 @@ export default defineConfig(({ mode }) => {
     }
   }
   return {
+    customLogger,
     define,
     plugins: [react(), bwfProxyPlugin()],
   }

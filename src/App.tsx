@@ -8,7 +8,7 @@ import {
   extractTrailingIsoDate,
   fetchBwfTournamentById,
   fetchBwfTournamentDetails,
-  fetchCurrentMonthTournaments,
+  fetchCalendarTournaments,
   fetchDayMatches,
   inferTournamentTimeZone,
   normalizeInitialBwfUrl,
@@ -25,7 +25,7 @@ import {
   type ResolvedTheme,
   type ThemePreference,
 } from './lib/theme'
-import { getCurrentWeekDays, getCurrentYearAndMonth, getIsoWeekMonday, getTodayIsoDate, isValidTimeZone } from './lib/time'
+import { getRecentIsoWeeks, getTodayIsoDate, getWeekDaysForMonday, isValidTimeZone } from './lib/time'
 import {
   detectNewlyStartedMatchTimes,
   getMatchKey,
@@ -38,7 +38,7 @@ import {
   type MatchScoreSnapshot,
   type ServingTeamsMap,
 } from './lib/schedule'
-import { CurrentMonthTournaments } from './components/CurrentMonthTournaments'
+import { WeekTournaments } from './components/WeekTournaments'
 import { ScheduleView } from './components/ScheduleView'
 import { PageView } from './components/PageView'
 import { ThemeSelector } from './components/ThemeSelector'
@@ -119,6 +119,7 @@ export default function App() {
   const [calendarLoading, setCalendarLoading] = useState(true)
   const [calendarError, setCalendarError] = useState<string | null>(null)
   const [calendarRetryKey, setCalendarRetryKey] = useState(0)
+  const [selectedWeekKey, setSelectedWeekKey] = useState<string | null>(null)
   const [resolvingTournamentId, setResolvingTournamentId] = useState<string | null>(null)
   const [resolveTournamentError, setResolveTournamentError] = useState<string | null>(null)
   const [updateResult, setUpdateResult] = useState<UpdateCheckResult | null>(null)
@@ -152,52 +153,58 @@ export default function App() {
   const urlHasBlurredRef = useRef(Boolean(initialValidation && !initialValidation.valid))
   const announceTimerRef = useRef<number | null>(null)
 
-  const weekDays = useMemo(() => {
+  const weekOptions = useMemo(() => {
     void todayIso
-    return getCurrentWeekDays()
+    return getRecentIsoWeeks(52)
   }, [todayIso])
 
-  const {
-    year: currentYear,
-    monthLabel: currentMonthLabel,
-    monthNameUpper: currentMonthUpper,
-  } = useMemo(() => {
-    void todayIso
-    return getCurrentYearAndMonth()
-  }, [todayIso])
-
-  const visibleCalendarTournaments = useMemo(() => {
-    const currentWeekStart = weekDays[0]?.isoDate
-    if (!currentWeekStart) {
-      return calendarTournaments
+  const selectedWeek = useMemo(() => {
+    if (selectedWeekKey) {
+      const match = weekOptions.find((option) => option.key === selectedWeekKey)
+      if (match) {
+        return match
+      }
     }
-    return calendarTournaments.filter((tournament) => {
-      const week = Number(tournament.week)
-      if (!Number.isFinite(week) || week <= 0) {
-        return true
-      }
-      // Rows near a year boundary can belong to the previous/next ISO week-year.
-      let weekYear = currentYear
-      if (currentMonthUpper === 'JANUARY' && week >= 52) {
-        weekYear -= 1
-      } else if (currentMonthUpper === 'DECEMBER' && week <= 2) {
-        weekYear += 1
-      }
-      return getIsoWeekMonday(weekYear, week) >= currentWeekStart
-    })
-  }, [calendarTournaments, weekDays, currentYear, currentMonthUpper])
+    return weekOptions[0]!
+  }, [selectedWeekKey, weekOptions])
+
+  const weekDays = useMemo(
+    () => getWeekDaysForMonday(selectedWeek.mondayIso, todayIso),
+    [selectedWeek.mondayIso, todayIso],
+  )
+
+  const visibleCalendarTournaments = useMemo(
+    () =>
+      calendarTournaments.filter(
+        (tournament) => tournament.weekYear === selectedWeek.weekYear && tournament.week === selectedWeek.week,
+      ),
+    [calendarTournaments, selectedWeek],
+  )
+
+  const calendarYears = useMemo(() => {
+    const years = new Set<number>()
+    years.add(Number(selectedWeek.mondayIso.slice(0, 4)))
+    years.add(Number(selectedWeek.sundayIso.slice(0, 4)))
+    return Array.from(years).sort((a, b) => a - b)
+  }, [selectedWeek])
 
   const activeUrlDate = useMemo(() => extractTrailingIsoDate(url), [url])
   const activeTournamentId = useMemo(() => extractTournamentIdFromUrl(url), [url])
 
   useEffect(() => {
     let cancelled = false
-    void fetchCurrentMonthTournaments(currentYear, currentMonthUpper)
-      .then((list) => {
-        if (!cancelled) {
-          setCalendarTournaments(list)
-          setCalendarError(null)
+    void Promise.all(calendarYears.map((year) => fetchCalendarTournaments(year)))
+      .then((lists) => {
+        if (cancelled) {
+          return
         }
+        const byId = new Map<string, CalendarTournament>()
+        for (const list of lists) {
+          for (const tournament of list) {
+            byId.set(tournament.id, tournament)
+          }
+        }
+        setCalendarTournaments(Array.from(byId.values()))
       })
       .catch((e) => {
         if (!cancelled) {
@@ -212,7 +219,7 @@ export default function App() {
     return () => {
       cancelled = true
     }
-  }, [currentYear, currentMonthUpper, calendarRetryKey])
+  }, [calendarYears, calendarRetryKey])
 
   useEffect(() => {
     const refreshToday = () => {
@@ -626,6 +633,12 @@ export default function App() {
     [url, handleSubmitUrl, clearErrorAnnouncement],
   )
 
+  const handleSelectWeek = useCallback((key: string) => {
+    setCalendarLoading(true)
+    setCalendarError(null)
+    setSelectedWeekKey(key)
+  }, [])
+
   const handleRetryCalendar = useCallback(() => {
     setCalendarLoading(true)
     setCalendarError(null)
@@ -635,14 +648,29 @@ export default function App() {
   const handleSelectTournament = useCallback(
     async (tournament: CalendarTournament) => {
       const requestSeq = ++selectTournamentSeqRef.current
-      setResolvingTournamentId(tournament.id)
       setResolveTournamentError(null)
+      const today = getTodayIsoDate()
+      const lastDayInWeek =
+        tournament.endDate && tournament.endDate < selectedWeek.sundayIso
+          ? tournament.endDate
+          : selectedWeek.sundayIso
+      const dateIso =
+        tournament.startDate && today >= tournament.startDate && today <= lastDayInWeek
+          ? today
+          : tournament.startDate || today
+
+      if (tournament.url && /bwfbadminton\.com\/tournament\/[^/]+\/[^/]+/i.test(tournament.url)) {
+        const targetUrl = buildTournamentResultsUrl(tournament.url, tournament.id, undefined, dateIso)
+        handleSubmitUrl(targetUrl)
+        return
+      }
+
+      setResolvingTournamentId(tournament.id)
       try {
         const details = await fetchBwfTournamentById(tournament.id)
         if (requestSeq !== selectTournamentSeqRef.current) {
           return
         }
-        const dateIso = getTodayIsoDate()
         const targetUrl = buildTournamentResultsUrl(details.tmtLink, tournament.id, details.slug, dateIso)
         handleSubmitUrl(targetUrl)
       } catch (e) {
@@ -657,7 +685,7 @@ export default function App() {
         }
       }
     },
-    [handleSubmitUrl],
+    [handleSubmitUrl, selectedWeek],
   )
 
   useEffect(() => {
@@ -874,14 +902,16 @@ export default function App() {
         </form>
 
         <WeekDateSelector
+          week={selectedWeek}
           days={weekDays}
           selectedDate={activeUrlDate}
           onSelectDate={handleSelectWeekDate}
         />
 
-        <CurrentMonthTournaments
-          monthLabel={currentMonthLabel}
-          year={currentYear}
+        <WeekTournaments
+          selectedWeek={selectedWeek}
+          weekOptions={weekOptions}
+          onSelectWeek={handleSelectWeek}
           tournaments={visibleCalendarTournaments}
           loading={calendarLoading}
           error={calendarError}

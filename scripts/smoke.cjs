@@ -42,7 +42,7 @@ const run = async () => {
   }
   const countdown = await page.$eval('.countdown', (el) => el.textContent).catch(() => null)
   console.log('COUNTDOWN', countdown)
-  const intervalSelect = await page.$('.interval-select')
+  const intervalSelect = await page.$('.sidebar-interval-select')
   console.log('INTERVAL SELECT VALUE:', intervalSelect ? await intervalSelect.evaluate((el) => el.value) : null)
 
   const refreshButtons = await page.$$eval('button', (buttons) => buttons.map((b) => b.textContent?.trim()).filter(Boolean))

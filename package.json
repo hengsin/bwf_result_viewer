@@ -1,7 +1,7 @@
 {
   "name": "bwf-match-schedule",
   "private": true,
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "Fetch BWF tournament match schedule pages and display match times in your local timezone.",
   "type": "module",
   "main": "electron/main.cjs",
@@ -16,14 +16,23 @@
     "build:desktop:win": "npm run build && electron-builder --win",
     "build:desktop:mac": "npm run build && electron-builder --mac",
     "build:desktop:mac:zip": "npm run build && electron-builder --mac zip",
+    "build:android": "node scripts/build-android.mjs",
+    "build:android:apk": "node scripts/build-android.mjs --apk",
+    "build:android:release": "node scripts/build-android.mjs --release-apk",
+    "android:open": "npx cap open android",
+    "icons:android": "node scripts/generate-android-icons.mjs",
     "lint": "oxlint",
     "preview": "node scripts/run-vite.mjs preview"
   },
   "dependencies": {
+    "@capacitor/android": "^7.6.11",
+    "@capacitor/browser": "^7.0.5",
+    "@capacitor/core": "^7.6.11",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@capacitor/cli": "^7.6.11",
     "@types/node": "^24.19.2",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",

@@ -302,30 +302,6 @@ export function getTodayIsoDate(): string {
   return formatIsoDate(now.getFullYear(), now.getMonth() + 1, now.getDate())
 }
 
-const MONTH_LONG_FORMATTER = new Intl.DateTimeFormat('en-US', { month: 'long', timeZone: 'UTC' })
-
-/** Returns the current local calendar year and English month name (e.g. `November` / `NOVEMBER`). */
-export function getCurrentYearAndMonth(): { year: number; monthLabel: string; monthNameUpper: string } {
-  const temporal = getTemporalApi()
-  let year: number
-  let month: number
-  if (temporal?.Now) {
-    const today = temporal.Now.plainDateISO()
-    year = today.year
-    month = today.month
-  } else {
-    const now = new Date()
-    year = now.getFullYear()
-    month = now.getMonth() + 1
-  }
-  const monthLabel = MONTH_LONG_FORMATTER.format(new Date(Date.UTC(year, month - 1, 1)))
-  return {
-    year,
-    monthLabel,
-    monthNameUpper: monthLabel.toUpperCase(),
-  }
-}
-
 export interface WeekDayOption {
   isoDate: string
   weekdayShort: string
@@ -378,14 +354,127 @@ export function getCurrentWeekDays(): WeekDayOption[] {
   })
 }
 
-/** Returns the `YYYY-MM-DD` date of the Monday that starts the given ISO-8601 week. */
-export function getIsoWeekMonday(year: number, week: number): string {
-  // ISO week 1 is the week containing January 4th.
-  const jan4 = new Date(Date.UTC(year, 0, 4))
+/** Returns the 7 calendar days (Monday to Sunday) starting from `mondayIso` (`YYYY-MM-DD`). */
+export function getWeekDaysForMonday(mondayIso: string, todayIso: string = getTodayIsoDate()): WeekDayOption[] {
+  const monday = isoDateToUtcDate(mondayIso)
+  if (!monday) {
+    return getCurrentWeekDays()
+  }
+  const year = monday.getUTCFullYear()
+  const month = monday.getUTCMonth()
+  const day = monday.getUTCDate()
+  return Array.from({ length: 7 }, (_, index) => {
+    const utc = new Date(Date.UTC(year, month, day + index))
+    return buildWeekDayOption(utc.getUTCFullYear(), utc.getUTCMonth() + 1, utc.getUTCDate(), todayIso)
+  })
+}
+
+export interface IsoWeekInfo {
+  weekYear: number
+  week: number
+}
+
+function isoWeekInfoFromUtcDate(date: Date): IsoWeekInfo {
+  // The Thursday of the week determines the ISO week-year.
+  const thursday = new Date(
+    Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate() + (4 - (date.getUTCDay() || 7))),
+  )
+  const weekYear = thursday.getUTCFullYear()
+  const jan4 = new Date(Date.UTC(weekYear, 0, 4))
   const jan4DayOfWeek = jan4.getUTCDay() || 7
-  const monday = new Date(jan4)
-  monday.setUTCDate(jan4.getUTCDate() - (jan4DayOfWeek - 1) + (week - 1) * 7)
-  return formatIsoDate(monday.getUTCFullYear(), monday.getUTCMonth() + 1, monday.getUTCDate())
+  const firstThursday = new Date(jan4)
+  firstThursday.setUTCDate(jan4.getUTCDate() + (4 - jan4DayOfWeek))
+  const week = 1 + Math.round((thursday.getTime() - firstThursday.getTime()) / (7 * 24 * 60 * 60 * 1000))
+  return { weekYear, week }
+}
+
+function isoDateToUtcDate(isoDate: string): Date | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate)
+  if (!match) {
+    return null
+  }
+  const year = Number(match[1])
+  const month = Number(match[2])
+  const day = Number(match[3])
+  const date = new Date(Date.UTC(year, month - 1, day))
+  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) {
+    return null
+  }
+  return date
+}
+
+/** Returns the ISO-8601 week-year and week number for an `YYYY-MM-DD` date. */
+export function getIsoWeekInfo(isoDate: string): IsoWeekInfo | null {
+  const date = isoDateToUtcDate(isoDate)
+  return date ? isoWeekInfoFromUtcDate(date) : null
+}
+
+const MONTH_SHORT_FORMATTER = new Intl.DateTimeFormat('en-US', { month: 'short', timeZone: 'UTC' })
+
+/** Formats an inclusive ISO date range such as `2026-11-30`–`2026-12-06` as `Nov 30 – Dec 6, 2026`. */
+export function formatCalendarDateRange(startIso: string, endIso: string): string {
+  const start = isoDateToUtcDate(startIso)
+  const end = isoDateToUtcDate(endIso)
+  if (!start || !end) {
+    return ''
+  }
+  const startYear = start.getUTCFullYear()
+  const endYear = end.getUTCFullYear()
+  const startMonth = start.getUTCMonth()
+  const endMonth = end.getUTCMonth()
+  const startDay = start.getUTCDate()
+  const endDay = end.getUTCDate()
+  const startMonthLabel = MONTH_SHORT_FORMATTER.format(start)
+  const endMonthLabel = MONTH_SHORT_FORMATTER.format(end)
+
+  if (startYear === endYear) {
+    if (startMonth === endMonth) {
+      return startDay === endDay
+        ? `${startMonthLabel} ${startDay}, ${startYear}`
+        : `${startMonthLabel} ${startDay}–${endDay}, ${startYear}`
+    }
+    return `${startMonthLabel} ${startDay} – ${endMonthLabel} ${endDay}, ${startYear}`
+  }
+  return `${startMonthLabel} ${startDay}, ${startYear} – ${endMonthLabel} ${endDay}, ${endYear}`
+}
+
+export interface IsoWeekOption extends IsoWeekInfo {
+  key: string
+  mondayIso: string
+  sundayIso: string
+  rangeLabel: string
+  optionLabel: string
+  isCurrent: boolean
+}
+
+/** Returns the current ISO week plus the previous `count - 1` weeks, newest first. */
+export function getRecentIsoWeeks(count = 52): IsoWeekOption[] {
+  const currentMondayIso = getCurrentWeekDays()[0]?.isoDate ?? getTodayIsoDate()
+  const currentMonday = isoDateToUtcDate(currentMondayIso)
+  if (!currentMonday) {
+    return []
+  }
+  const weekCount = Math.max(1, Math.trunc(count))
+  return Array.from({ length: weekCount }, (_, index) => {
+    const monday = new Date(currentMonday)
+    monday.setUTCDate(currentMonday.getUTCDate() - index * 7)
+    const sunday = new Date(monday)
+    sunday.setUTCDate(sunday.getUTCDate() + 6)
+    const mondayIso = formatIsoDate(monday.getUTCFullYear(), monday.getUTCMonth() + 1, monday.getUTCDate())
+    const sundayIso = formatIsoDate(sunday.getUTCFullYear(), sunday.getUTCMonth() + 1, sunday.getUTCDate())
+    const info = isoWeekInfoFromUtcDate(monday)
+    const rangeLabel = formatCalendarDateRange(mondayIso, sundayIso)
+    const isCurrent = index === 0
+    return {
+      ...info,
+      key: `${info.weekYear}-W${String(info.week).padStart(2, '0')}`,
+      mondayIso,
+      sundayIso,
+      rangeLabel,
+      isCurrent,
+      optionLabel: `${isCurrent ? 'This week · ' : ''}Week ${info.week} · ${rangeLabel}`,
+    }
+  })
 }
 
 interface ContextDateParts {

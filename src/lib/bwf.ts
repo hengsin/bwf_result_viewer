@@ -1,4 +1,5 @@
-import { getTimeZoneOffsetMs, isValidIsoDate } from './time'
+import { getWebViewFetch, isNativeApp, usesDirectBwfHosts } from './platform'
+import { formatCalendarDateRange, getIsoWeekInfo, getTimeZoneOffsetMs, isValidIsoDate } from './time'
 
 export interface BwfTournament {
   id: number
@@ -94,27 +95,65 @@ export interface BwfTournamentDetails {
   tournament: BwfTournament
 }
 
-const isChromeExtension = (): boolean => {
-  const g = globalThis as { chrome?: { runtime?: { id?: string } } }
-  return Boolean(g.chrome?.runtime?.id)
+/**
+ * Browser User-Agent used for the native HTTP layer. Cloudflare's bot management challenges
+ * OkHttp's default agent, so Android builds send the same UA as the desktop proxy.
+ * Browsers treat `User-Agent` as a forbidden header and silently ignore it, so this is safe
+ * to apply on every platform.
+ *
+ * Note: on Android, GET requests are proxied through the WebView, which strips `User-Agent`
+ * set from JavaScript. `capacitor.config.json` therefore also sets `android.overrideUserAgent`
+ * to this same value so the WebView/native layer always sends a browser UA to BWF.
+ */
+const BROWSER_USER_AGENT =
+  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36'
+
+/** Adds the headers needed when BWF hosts are fetched from the native (Capacitor) shell. */
+export function withBwfHeaders(init: RequestInit = {}): RequestInit {
+  if (!isNativeApp()) {
+    return init
+  }
+  const headers = new Headers(init.headers)
+  headers.set('User-Agent', BROWSER_USER_AGENT)
+  return { ...init, headers }
 }
 
-export const EXTRANET_BASE = isChromeExtension() ? 'https://extranet-lv.bwfbadminton.com' : '/proxy/extranet'
-export const CORPORATE_BASE = isChromeExtension() ? 'https://corporate.bwfbadminton.com' : '/proxy/corporate'
+/**
+ * Fetches a BWF Extranet JSON endpoint. In the Capacitor shell this prefers the WebView's own
+ * network stack (when available) over `CapacitorHttp`, because the native proxy's GET requests
+ * are sent through Android's `HttpURLConnection`, which Cloudflare can reject with HTTP 403.
+ * The Extranet API reflects any `Origin`, so the WebView fetch is not blocked by CORS.
+ */
+export function bwfFetch(input: string, init?: RequestInit): Promise<Response> {
+  const webViewFetch = getWebViewFetch()
+  return webViewFetch ? webViewFetch(input, init) : fetch(input, init)
+}
+
+// The Extranet JSON API reflects any Origin (`vary: Origin`), so every build (web, extension,
+// Electron, Android) can fetch tournament lists, schedules, and player profiles directly.
+export const EXTRANET_BASE = 'https://extranet-lv.bwfbadminton.com'
 
 export interface CalendarTournament {
   id: string
   name: string
   dates: string
+  dateLabel: string
   countryCode: string
   category: string
   city: string
-  week: string
+  week: number
+  weekYear: number
+  startDate: string
+  endDate: string
+  url?: string | null
 }
 
 /** Fetches tournament metadata from BWF Extranet by numeric tournament ID. */
 export async function fetchBwfTournamentById(tmtId: string): Promise<BwfTournament> {
-  const res = await fetch(`${EXTRANET_BASE}/api/match-center/vue-tournament-detail?tmtId=${encodeURIComponent(tmtId)}`)
+  const res = await bwfFetch(
+    `${EXTRANET_BASE}/api/match-center/vue-tournament-detail?tmtId=${encodeURIComponent(tmtId)}`,
+    withBwfHeaders({ headers: { accept: 'application/json' } }),
+  )
   if (!res.ok) {
     throw new Error(`BWF tournament detail request failed with status ${res.status}`)
   }
@@ -138,78 +177,156 @@ export async function fetchBwfTournamentDetails(url: string): Promise<BwfTournam
   return { tmtId, tournament }
 }
 
-function normalizeCellText(el: Element | null | undefined): string {
-  return (el?.textContent ?? '').replace(/\s+/g, ' ').trim()
+interface ExtranetCalendarTournamentItem {
+  id?: number | string | null
+  name?: string | null
+  url?: string | null
+  start_date?: string | null
+  end_date?: string | null
+  date?: string | null
+  location?: string | null
+  country?: string | null
+  flag_url?: string | null
+  category?: string | null
 }
 
-/** Extracts tournaments for the given uppercase month heading (e.g. `NOVEMBER`) from the BWF calendar HTML. */
-export function parseCurrentMonthTournaments(html: string, monthNameUpper: string): CalendarTournament[] {
-  const doc = new DOMParser().parseFromString(html, 'text/html')
-  const sections = Array.from(doc.querySelectorAll('.item-results'))
-  const targetSection = sections.find((section) => {
-    const heading = normalizeCellText(section.querySelector('h2')).toUpperCase()
-    return heading === monthNameUpper.toUpperCase()
-  })
-  if (!targetSection) {
-    return []
-  }
+interface ExtranetCalendarMonthGroup {
+  month?: string
+  monthNo?: number
+  tournaments?: ExtranetCalendarTournamentItem[] | null
+}
 
+interface ExtranetGroupedYearTournamentsResponse {
+  results?: ExtranetCalendarMonthGroup[] | null
+}
+
+function normalizeWhitespace(value: string | null | undefined): string {
+  return (value ?? '').replace(/\s+/g, ' ').trim()
+}
+
+function extractIsoDatePrefix(value: string | null | undefined): string {
+  if (!value) {
+    return ''
+  }
+  const match = /^(\d{4}-\d{2}-\d{2})/.exec(value.trim())
+  return match && isValidIsoDate(match[1]) ? match[1] : ''
+}
+
+function extractCountryCodeFromFlagUrl(flagUrl: string | null | undefined): string {
+  if (!flagUrl) {
+    return ''
+  }
+  const match = /\/([A-Za-z]{2,4})\.(?:png|svg|jpe?g|webp)(?:[?#].*)?$/i.exec(flagUrl.trim())
+  return match ? match[1].toUpperCase() : ''
+}
+
+function extractCityFromLocation(location: string | null | undefined, country: string | null | undefined): string {
+  const normalizedLocation = normalizeWhitespace(location)
+  if (!normalizedLocation) {
+    return ''
+  }
+  const normalizedCountry = normalizeWhitespace(country)
+  if (normalizedCountry) {
+    const suffix = `, ${normalizedCountry}`
+    if (normalizedLocation.toLowerCase().endsWith(suffix.toLowerCase())) {
+      return normalizedLocation.slice(0, -suffix.length).trim()
+    }
+    if (normalizedLocation.toLowerCase() === normalizedCountry.toLowerCase()) {
+      return ''
+    }
+  }
+  return normalizedLocation
+}
+
+/** Converts the Extranet `vue-grouped-year-tournaments` payload into `CalendarTournament[]` tagged with ISO weeks. */
+export function parseGroupedYearTournaments(payload: ExtranetGroupedYearTournamentsResponse): CalendarTournament[] {
+  const groups = Array.isArray(payload?.results) ? payload.results : []
   const tournaments: CalendarTournament[] = []
   const seenIds = new Set<string>()
-  const rows = Array.from(targetSection.querySelectorAll('tr'))
-  for (const row of rows) {
-    const expander = row.querySelector<HTMLAnchorElement>('a.bwf-calendar_expander[data-target]')
-    if (!expander) {
-      continue
-    }
-    const rawTarget = expander.getAttribute('data-target') ?? ''
-    const id = rawTarget.replace(/^#/, '').trim()
-    const name = normalizeCellText(expander)
-    if (!id || !name || seenIds.has(id)) {
-      continue
-    }
-    seenIds.add(id)
 
-    const cells = Array.from(row.querySelectorAll('td'))
-    const week = normalizeCellText(cells[0])
-    const countryCode = normalizeCellText(row.querySelector('.country_code') ?? cells[1])
-    const rawDates = normalizeCellText(cells[2])
-    const dates = rawDates.replace(/\s*-\s*/g, '–')
-    const category = normalizeCellText(cells[5]?.querySelector('.name') ?? cells[5])
-    const city = normalizeCellText(cells[6])
+  for (const group of groups) {
+    const items = Array.isArray(group?.tournaments) ? group.tournaments : []
+    for (const item of items) {
+      const id = item?.id !== undefined && item?.id !== null ? String(item.id).trim() : ''
+      const name = normalizeWhitespace(item?.name)
+      if (!id || !name || seenIds.has(id)) {
+        continue
+      }
 
-    tournaments.push({
-      id,
-      name,
-      dates,
-      countryCode,
-      category,
-      city,
-      week,
-    })
+      const startDate = extractIsoDatePrefix(item?.start_date)
+      const endDate = extractIsoDatePrefix(item?.end_date) || startDate
+      if (!startDate) {
+        continue
+      }
+
+      const weekInfo = getIsoWeekInfo(startDate)
+      if (!weekInfo) {
+        continue
+      }
+
+      seenIds.add(id)
+      const countryCode = extractCountryCodeFromFlagUrl(item?.flag_url) || normalizeWhitespace(item?.country)
+      const city = extractCityFromLocation(item?.location, item?.country)
+      const category = normalizeWhitespace(item?.category)
+      const rawDate = normalizeWhitespace(item?.date)
+      const dates = rawDate.replace(/\s*-\s*/g, '–')
+      const url = typeof item?.url === 'string' && item.url.trim() ? item.url.trim() : null
+
+      tournaments.push({
+        id,
+        name,
+        dates,
+        dateLabel: formatCalendarDateRange(startDate, endDate),
+        countryCode,
+        category,
+        city,
+        week: weekInfo.week,
+        weekYear: weekInfo.weekYear,
+        startDate,
+        endDate,
+        url,
+      })
+    }
   }
+
   return tournaments
 }
 
+const calendarCache = new Map<number, Promise<CalendarTournament[]>>()
+
 /**
- * Fetches the BWF corporate calendar page for `year` and returns tournaments for `monthNameUpper`.
- *
- * The calendar is requested with the `all` filter rather than `remaining`: BWF's `remaining`
- * view omits tournaments that have already started, which hides the current week's events
- * (e.g. on Sunday, every tournament in the Monday–Sunday week has already started).
+ * Fetches the BWF Extranet yearly tournament list for `year` and returns every tournament,
+ * each tagged with its ISO week so callers can group or filter by week.
  */
-export async function fetchCurrentMonthTournaments(
-  year: number,
-  monthNameUpper: string,
-): Promise<CalendarTournament[]> {
-  const res = await fetch(`${CORPORATE_BASE}/events/calendar/${year}/all/0/-1/`, {
-    headers: { accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8' },
-  })
-  if (!res.ok) {
-    throw new Error(`BWF calendar request failed with status ${res.status}`)
+export async function fetchCalendarTournaments(year: number): Promise<CalendarTournament[]> {
+  const cached = calendarCache.get(year)
+  if (cached) {
+    return cached
   }
-  const html = await res.text()
-  return parseCurrentMonthTournaments(html, monthNameUpper)
+
+  const request = (async () => {
+    const res = await bwfFetch(
+      `${EXTRANET_BASE}/api/vue-grouped-year-tournaments?year=${encodeURIComponent(String(year))}`,
+      withBwfHeaders({
+        headers: { accept: 'application/json' },
+      }),
+    )
+    if (!res.ok) {
+      throw new Error(`BWF calendar request failed with status ${res.status}`)
+    }
+    const data = (await res.json()) as ExtranetGroupedYearTournamentsResponse
+    return parseGroupedYearTournaments(data)
+  })()
+
+  calendarCache.set(year, request)
+  try {
+    return await request
+  } catch (error) {
+    if (calendarCache.get(year) === request) {
+      calendarCache.delete(year)
+    }
+    throw error
+  }
 }
 
 /**
@@ -259,7 +376,10 @@ export async function fetchDayMatches(tournamentCode: string, date: string): Pro
     order: '2',
     court: '0',
   })
-  const res = await fetch(`${EXTRANET_BASE}/api/tournaments/day-matches?${params.toString()}`)
+  const res = await bwfFetch(
+    `${EXTRANET_BASE}/api/tournaments/day-matches?${params.toString()}`,
+    withBwfHeaders({ headers: { accept: 'application/json' } }),
+  )
   if (!res.ok) {
     throw new Error(`BWF day matches request failed with status ${res.status}`)
   }
@@ -274,7 +394,7 @@ export interface ProxyTarget {
 
 export function toProxyUrl(url: string): ProxyTarget {
   const withProtocol = /^https?:\/\//i.test(url) ? url : `https://${url}`
-  if (isChromeExtension()) {
+  if (usesDirectBwfHosts()) {
     return { proxyPath: null, directUrl: withProtocol }
   }
   const parsed = new URL(withProtocol)
@@ -286,8 +406,6 @@ export function toProxyUrl(url: string): ProxyTarget {
       return { proxyPath: `/proxy/bwfbadminton${path}`, directUrl: withProtocol }
     case 'match-centre.bwfbadminton.com':
       return { proxyPath: `/proxy/match-centre${path}`, directUrl: withProtocol }
-    case 'extranet-lv.bwfbadminton.com':
-      return { proxyPath: `/proxy/extranet${path}`, directUrl: withProtocol }
     default:
       return { proxyPath: null, directUrl: withProtocol }
   }

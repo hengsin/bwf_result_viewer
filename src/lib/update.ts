@@ -18,20 +18,17 @@ export interface UpdateCheckResult {
 declare global {
   const __APP_VERSION__: string | undefined
   interface Window {
-    __BWF_DESKTOP__?: boolean
     __BWF_APP_VERSION__?: string
   }
 }
 
-export function isDesktopApp(): boolean {
-  return typeof window !== 'undefined' && window.__BWF_DESKTOP__ === true
-}
+export { isDesktopApp } from './platform'
 
 export function getAppVersion(): string {
   if (typeof window !== 'undefined' && typeof window.__BWF_APP_VERSION__ === 'string' && window.__BWF_APP_VERSION__) {
     return window.__BWF_APP_VERSION__
   }
-  return typeof __APP_VERSION__ === 'string' && __APP_VERSION__ ? __APP_VERSION__ : '1.0.3'
+  return typeof __APP_VERSION__ === 'string' && __APP_VERSION__ ? __APP_VERSION__ : '1.0.4'
 }
 
 /**

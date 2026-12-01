@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">BWF Match Schedule</string>
+    <string name="title_activity_main">BWF Match Schedule</string>
+    <string name="package_name">com.bwflocaltime.app</string>
+    <string name="custom_url_scheme">com.bwflocaltime.app</string>
+</resources>

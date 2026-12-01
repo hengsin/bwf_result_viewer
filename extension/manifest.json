@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "BWF Match Schedule",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "Fetch BWF tournament schedules and display match times in your local browser timezone.",
   "icons": {
     "16": "icons/icon-16.png",
@@ -23,7 +23,6 @@
     "https://extranet-lv.bwfbadminton.com/*",
     "https://bwfworldtour.bwfbadminton.com/*",
     "https://match-centre.bwfbadminton.com/*",
-    "https://bwfbadminton.com/*",
-    "https://corporate.bwfbadminton.com/*"
+    "https://bwfbadminton.com/*"
   ]
 }

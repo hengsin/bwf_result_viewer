@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
     <!-- TODO(security): Google Fonts serves UA-specific CSS so static SRI hashes are not supported; self-host woff2 or use @fontsource if strict SRI/CSP is required. -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -12,13 +12,13 @@
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&display=swap"
     />
-    <script src="./theme-init.js"></script>
+    <script src="/theme-init.js"></script>
     <meta name="description" content="Fetch BWF tournament pages and re-render the times in your local timezone." />
     <title>BWF Match Schedule</title>
   </head>
   <body>
     <div id="root"></div>
-    <script src="./bwf-config.js"></script>
+    <script src="/bwf-config.js"></script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

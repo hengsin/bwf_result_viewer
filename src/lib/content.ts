@@ -1,4 +1,4 @@
-import { toProxyUrl } from './bwf'
+import { toProxyUrl, withBwfHeaders } from './bwf'
 import { convertTimeText, getBrowserTimeZone } from './time'
 
 const contextDateFromUrl = (url: string): string => {
@@ -22,10 +22,13 @@ export async function fetchRawPageHtml(
 ): Promise<{ rawHtml: string; contextDate: string; pageTitle: string | null }> {
   const { proxyPath, directUrl } = toProxyUrl(url)
   const target = proxyPath ?? directUrl
-  const response = await fetch(target, {
-    headers: { accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8' },
-    redirect: 'follow',
-  })
+  const response = await fetch(
+    target,
+    withBwfHeaders({
+      headers: { accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8' },
+      redirect: 'follow',
+    }),
+  )
   if (!response.ok) {
     throw new Error(`Failed to fetch ${url} (HTTP ${response.status})`)
   }

@@ -1,3 +1,4 @@
+import { useEffect, useId, useState } from 'react'
 import type { MouseEvent, RefObject } from 'react'
 import type { CountryOption, CourtFocusTarget, PinnedMatchHint } from '../lib/schedule'
 
@@ -93,6 +94,24 @@ export function CourtSidebar({
   hasActiveFilters,
   onResetFilters,
 }: CourtSidebarProps) {
+  const [mobileOpen, setMobileOpen] = useState(false)
+  const drawerId = useId()
+
+  useEffect(() => {
+    if (!mobileOpen) {
+      return
+    }
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setMobileOpen(false)
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [mobileOpen])
+
   const activeCourt = courts.find((court) => court.id === activeCourtId) ?? courts[0] ?? null
   const activeMatchWord = activeCourt && activeCourt.matchCount === 1 ? 'match' : 'matches'
   const activeCourtMeta = activeCourt
@@ -106,8 +125,65 @@ export function CourtSidebar({
     : ''
 
   return (
-    <aside className="court-sidebar" aria-label="Schedule controls, filters, and court navigation">
-      <div className="court-sidebar-panel">
+    <aside className={`court-sidebar${mobileOpen ? ' is-mobile-open' : ''}`} aria-label="Schedule controls, filters, and court navigation">
+      <div className="mobile-sidebar-bar">
+        <button
+          type="button"
+          className="mobile-menu-btn"
+          aria-expanded={mobileOpen}
+          aria-controls={drawerId}
+          aria-label={mobileOpen ? 'Close schedule menu' : 'Open schedule menu'}
+          onClick={() => setMobileOpen((open) => !open)}
+        >
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 18 18"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            aria-hidden="true"
+          >
+            <line x1="2.5" y1="4.5" x2="15.5" y2="4.5" />
+            <line x1="2.5" y1="9" x2="15.5" y2="9" />
+            <line x1="2.5" y1="13.5" x2="15.5" y2="13.5" />
+          </svg>
+          <span>Menu</span>
+          {hasActiveFilters || pinnedMatches.length > 0 ? (
+            <span className="mobile-menu-indicator" aria-hidden="true" />
+          ) : null}
+        </button>
+
+        {activeCourt ? (
+          <div className="mobile-sidebar-summary">
+            {activeCourt.liveCount > 0 ? <span className="court-live-dot" aria-hidden="true" /> : null}
+            <strong className="mobile-sidebar-court">{activeCourt.name}</strong>
+            <span className="mobile-sidebar-meta">{activeCourtMeta}</span>
+          </div>
+        ) : null}
+      </div>
+
+      {mobileOpen ? (
+        <div
+          className="mobile-drawer-backdrop"
+          aria-hidden="true"
+          onClick={() => setMobileOpen(false)}
+        />
+      ) : null}
+
+      <div id={drawerId} className={`court-sidebar-panel${mobileOpen ? ' is-mobile-open' : ''}`}>
+        <div className="mobile-drawer-header">
+          <span className="mobile-drawer-title">Schedule menu</span>
+          <button
+            type="button"
+            className="mobile-drawer-close"
+            aria-label="Close schedule menu"
+            onClick={() => setMobileOpen(false)}
+          >
+            <span aria-hidden="true">×</span>
+          </button>
+        </div>
         <div className="sidebar-section sidebar-refresh">
           <div className="sidebar-section-header">
             <span className="court-sidebar-eyebrow">Refresh</span>
@@ -217,7 +293,10 @@ export function CourtSidebar({
                     <button
                       type="button"
                       className="pinned-item-jump"
-                      onClick={() => onJumpToMatch(item.anchorId, !item.isVisible)}
+                      onClick={() => {
+                        setMobileOpen(false)
+                        onJumpToMatch(item.anchorId, !item.isVisible)
+                      }}
                     >
                       <span className="pinned-item-top">
                         <span className="pinned-item-court">{item.courtName}</span>
@@ -313,7 +392,10 @@ export function CourtSidebar({
                           title={focusDescription}
                           className={`court-nav-link${!useNativeTargetCurrent && isActive ? ' target-current' : ''}`}
                           aria-current={isActive ? 'true' : undefined}
-                          onClick={(event) => onSelectCourt(court.id, event)}
+                          onClick={(event) => {
+                            setMobileOpen(false)
+                            onSelectCourt(court.id, event)
+                          }}
                         >
                           <span className="court-nav-name">
                             {court.liveCount > 0 ? <span className="court-live-dot" aria-hidden="true" /> : null}

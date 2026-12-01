@@ -1,14 +1,10 @@
-const { app, BrowserWindow, Menu, ipcMain, net, shell } = require('electron')
-const { execFile } = require('node:child_process')
-const { readFile, unlink } = require('node:fs/promises')
+const { app, BrowserWindow, Menu, ipcMain, net, session, shell } = require('electron')
+const { readFile } = require('node:fs/promises')
 const http = require('node:http')
-const os = require('node:os')
 const path = require('node:path')
-const { promisify } = require('node:util')
 const pkg = require('../package.json')
 const { createUpdateChecker } = require('./updater.cjs')
 
-const execFileAsync = promisify(execFile)
 const APP_VERSION = (pkg && typeof pkg.version === 'string' && pkg.version) || app.getVersion()
 const ZOOM_STEPS = [0.5, 0.67, 0.75, 0.8, 0.9, 1.0, 1.1, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0]
 const MIN_ZOOM_FACTOR = ZOOM_STEPS[0]
@@ -18,15 +14,11 @@ const updateChecker = createUpdateChecker({
   fetchImpl: (url, init) => net.fetch(url, init),
 })
 
-const BROWSER_UA =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36'
-
-const PROXY_ROUTES = [
-  { prefix: '/proxy/extranet', host: 'https://extranet-lv.bwfbadminton.com', fallbackCt: 'application/json', accept: 'application/json' },
-  { prefix: '/proxy/bwfworldtour', host: 'https://bwfworldtour.bwfbadminton.com', fallbackCt: 'text/html', accept: 'text/html' },
-  { prefix: '/proxy/match-centre', host: 'https://match-centre.bwfbadminton.com', fallbackCt: 'text/html', accept: 'text/html' },
-  { prefix: '/proxy/bwfbadminton', host: 'https://bwfbadminton.com', fallbackCt: 'text/html', accept: 'text/html' },
-  { prefix: '/proxy/corporate', host: 'https://corporate.bwfbadminton.com', fallbackCt: 'text/html', accept: 'text/html' },
+const BWF_CORS_URLS = [
+  'https://extranet-lv.bwfbadminton.com/*',
+  'https://bwfworldtour.bwfbadminton.com/*',
+  'https://match-centre.bwfbadminton.com/*',
+  'https://bwfbadminton.com/*',
 ]
 
 const MIME_TYPES = {
@@ -50,56 +42,6 @@ function getInitialUrl() {
     }
   }
   return fromEnv
-}
-
-async function fetchViaCurl(target, accept) {
-  const id = `${Date.now()}-${Math.random().toString(36).slice(2)}`
-  const headerFile = path.join(os.tmpdir(), `bwf-elec-h-${id}.txt`)
-  const bodyFile = path.join(os.tmpdir(), `bwf-elec-b-${id}.txt`)
-  const args = [
-    '-s',
-    '-D',
-    headerFile,
-    '-o',
-    bodyFile,
-    '-w',
-    '%{http_code}',
-    '-H',
-    `User-Agent: ${BROWSER_UA}`,
-    '-H',
-    `Accept: ${accept}`,
-    target,
-  ]
-  try {
-    const { stdout } = await execFileAsync('curl', args, { maxBuffer: 50 * 1024 * 1024, timeout: 30000 })
-    const status = Number.parseInt(stdout.trim(), 10)
-    const [headers, body] = await Promise.all([readFile(headerFile, 'utf8'), readFile(bodyFile)])
-    const contentType =
-      headers
-        .split('\r\n\r\n')[0]
-        .split('\r\n')
-        .find((line) => line.toLowerCase().startsWith('content-type'))
-        ?.split(':')
-        .slice(1)
-        .join(':')
-        .trim() || 'application/octet-stream'
-    return { status, contentType, body }
-  } finally {
-    await Promise.allSettled([unlink(headerFile), unlink(bodyFile)])
-  }
-}
-
-async function fetchUpstream(target, accept) {
-  try {
-    return await fetchViaCurl(target, accept)
-  } catch {
-    const response = await net.fetch(target, {
-      headers: { 'User-Agent': BROWSER_UA, Accept: accept },
-    })
-    const body = Buffer.from(await response.arrayBuffer())
-    const contentType = response.headers.get('content-type') || 'application/octet-stream'
-    return { status: response.status, contentType, body }
-  }
 }
 
 function createLocalServer(distDir) {
@@ -142,25 +84,6 @@ function createLocalServer(distDir) {
           return
         }
 
-        const proxy = PROXY_ROUTES.find(
-          (r) => reqUrl.pathname === r.prefix || reqUrl.pathname.startsWith(`${r.prefix}/`),
-        )
-        if (proxy) {
-          try {
-            const upstreamPath = reqUrl.pathname.slice(proxy.prefix.length) || '/'
-            const target = `${proxy.host}${upstreamPath}${reqUrl.search}`
-            const result = await fetchUpstream(target, proxy.accept)
-            res.statusCode = result.status
-            res.setHeader('content-type', result.contentType)
-            res.end(result.body)
-          } catch (err) {
-            res.statusCode = 502
-            res.setHeader('content-type', proxy.fallbackCt)
-            res.end(String(err))
-          }
-          return
-        }
-
         const safePath = decodeURIComponent(reqUrl.pathname === '/' ? '/index.html' : reqUrl.pathname)
         const resolved = path.resolve(distRoot, `.${safePath}`)
         if (resolved !== distRoot && !resolved.startsWith(`${distRoot}${path.sep}`)) {
@@ -199,6 +122,22 @@ function createLocalServer(distDir) {
 }
 
 let localServer = null
+let allowedLocalOrigin = null
+
+function installBwfCorsHeaders() {
+  session.defaultSession.webRequest.onHeadersReceived({ urls: BWF_CORS_URLS }, (details, callback) => {
+    const responseHeaders = { ...(details.responseHeaders || {}) }
+    if (allowedLocalOrigin) {
+      const existingKey = Object.keys(responseHeaders).find(
+        (key) => key.toLowerCase() === 'access-control-allow-origin',
+      )
+      if (!existingKey) {
+        responseHeaders['Access-Control-Allow-Origin'] = [allowedLocalOrigin]
+      }
+    }
+    callback({ responseHeaders })
+  })
+}
 
 function clampZoomFactor(factor) {
   if (typeof factor !== 'number' || !Number.isFinite(factor)) {
@@ -314,6 +253,7 @@ async function createWindow() {
   const distDir = path.join(__dirname, '..', 'dist')
   const started = await createLocalServer(distDir)
   localServer = started.server
+  allowedLocalOrigin = new URL(started.url).origin
 
   const win = new BrowserWindow({
     width: 1280,
@@ -365,6 +305,7 @@ async function createWindow() {
 
 app.whenReady().then(() => {
   Menu.setApplicationMenu(buildApplicationMenu())
+  installBwfCorsHeaders()
 
   ipcMain.handle('bwf:get-zoom', (event) => {
     const win = BrowserWindow.fromWebContents(event.sender)
