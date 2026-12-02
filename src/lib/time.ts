@@ -10,27 +10,61 @@ interface ZonedDateParts {
 }
 
 function formatterFor(timeZone: string, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
-  const key = `${timeZone}|${JSON.stringify(options)}`
+  const resolvedTimeZone = normalizeTimeZone(timeZone) ?? timeZone
+  const key = `${resolvedTimeZone}|${JSON.stringify(options)}`
   const cached = formatterCache.get(key)
   if (cached) {
     return cached
   }
-  const formatter = new Intl.DateTimeFormat('en-US', { timeZone, ...options })
+  const formatter = new Intl.DateTimeFormat('en-US', { timeZone: resolvedTimeZone, ...options })
   formatterCache.set(key, formatter)
   return formatter
 }
 
-export function isValidTimeZone(timeZone: string): boolean {
+const FIXED_OFFSET_TZ_PATTERN = /^(?:(?:UTC|GMT)\s*)?([+-])\s*(\d{1,2})(?::?(\d{2}))?$/i
+const ZERO_OFFSET_TZ_PATTERN = /^(?:UTC|GMT)$/i
+
+/**
+ * Normalizes a timezone identifier into a value accepted by `Intl.DateTimeFormat`.
+ * Supports IANA names (e.g. `Africa/Algiers`), ISO offsets (`+01:00`), and common
+ * human-entered fixed offsets (`GMT+1`, `UTC+01:00`, `GMT-5`, `UTC+5:30`, `+1`).
+ */
+export function normalizeTimeZone(timeZone: string): string | null {
   const trimmed = timeZone.trim()
   if (!trimmed) {
-    return false
+    return null
   }
+
+  let candidate = trimmed
+  if (ZERO_OFFSET_TZ_PATTERN.test(trimmed)) {
+    candidate = 'UTC'
+  } else {
+    const offsetMatch = FIXED_OFFSET_TZ_PATTERN.exec(trimmed)
+    if (offsetMatch) {
+      const sign = offsetMatch[1]
+      const hours = Number(offsetMatch[2])
+      const minutes = offsetMatch[3] ? Number(offsetMatch[3]) : 0
+      const signedMinutes = (sign === '-' ? -1 : 1) * (hours * 60 + minutes)
+      if (minutes >= 60 || signedMinutes < -12 * 60 || signedMinutes > 14 * 60) {
+        return null
+      }
+      candidate =
+        signedMinutes === 0
+          ? 'UTC'
+          : `${sign}${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`
+    }
+  }
+
   try {
-    new Intl.DateTimeFormat('en-US', { timeZone: trimmed })
-    return true
+    new Intl.DateTimeFormat('en-US', { timeZone: candidate })
+    return candidate
   } catch {
-    return false
+    return null
   }
+}
+
+export function isValidTimeZone(timeZone: string): boolean {
+  return normalizeTimeZone(timeZone) !== null
 }
 
 export function getBrowserTimeZone(): string {

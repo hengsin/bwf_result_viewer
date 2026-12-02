@@ -411,62 +411,114 @@ export function toProxyUrl(url: string): ProxyTarget {
   }
 }
 
-const TOURNAMENT_TIMEZONE_HINTS: Array<{ pattern: RegExp; timeZone: string }> = [
+const TOURNAMENT_TIMEZONE_HINTS: Array<{ pattern: RegExp; timeZone: string; multiZoneFallback?: boolean }> = [
   { pattern: /\b(india|syed modi|lucknow|guwahati|odisha|hyderabad|bengaluru|bangalore|chennai|mumbai|new delhi|pune|nagpur|raipur)\b/i, timeZone: 'Asia/Kolkata' },
   { pattern: /\b(germany|german|hylo|saarlandhalle|saarbrucken|saarbrücken|mulheim|mülheim|berlin|munich)\b/i, timeZone: 'Europe/Berlin' },
   { pattern: /\b(england|birmingham|london|glasgow|scottish|wales|welsh|cardiff)\b/i, timeZone: 'Europe/London' },
   { pattern: /\b(ireland|irish|dublin)\b/i, timeZone: 'Europe/Dublin' },
   { pattern: /\b(france|french|paris|orleans|orléans|lyon)\b/i, timeZone: 'Europe/Paris' },
   { pattern: /\b(spain|spanish|madrid|huelva|barcelona)\b/i, timeZone: 'Europe/Madrid' },
+  { pattern: /\b(italy|italian|milan|milano|rome|roma|bolzano)\b/i, timeZone: 'Europe/Rome' },
+  { pattern: /\b(austria|austrian|vienna|wien|graz)\b/i, timeZone: 'Europe/Vienna' },
   { pattern: /\b(swiss|switzerland|basel|zurich)\b/i, timeZone: 'Europe/Zurich' },
   { pattern: /\b(denmark|danish|odense|copenhagen|horsens|aarhus)\b/i, timeZone: 'Europe/Copenhagen' },
+  { pattern: /\b(norway|norwegian|oslo|sandefjord)\b/i, timeZone: 'Europe/Oslo' },
+  { pattern: /\b(iceland|icelandic|reykjavik|reykjavík)\b/i, timeZone: 'Atlantic/Reykjavik' },
   { pattern: /\b(finland|finnish|arctic open|vantaa|helsinki)\b/i, timeZone: 'Europe/Helsinki' },
   { pattern: /\b(sweden|swedish|uppsala|stockholm|malmo|malmö)\b/i, timeZone: 'Europe/Stockholm' },
   { pattern: /\b(poland|polish|warsaw|krakow|kraków)\b/i, timeZone: 'Europe/Warsaw' },
+  { pattern: /\b(czech|czechia|prague|praha|brno)\b/i, timeZone: 'Europe/Prague' },
+  { pattern: /\b(slovakia|slovak|bratislava|trencin|trenčín)\b/i, timeZone: 'Europe/Bratislava' },
+  { pattern: /\b(hungary|hungarian|budapest|budaors|budaörs)\b/i, timeZone: 'Europe/Budapest' },
+  { pattern: /\b(slovenia|slovenian|ljubljana|maribor|medvode)\b/i, timeZone: 'Europe/Ljubljana' },
+  { pattern: /\b(croatia|croatian|zagreb)\b/i, timeZone: 'Europe/Zagreb' },
+  { pattern: /\b(serbia|serbian|belgrade|novi sad)\b/i, timeZone: 'Europe/Belgrade' },
+  { pattern: /\b(bulgaria|bulgarian|sofia|pazardzhik)\b/i, timeZone: 'Europe/Sofia' },
+  { pattern: /\b(romania|romanian|bucharest|timisoara|timișoara)\b/i, timeZone: 'Europe/Bucharest' },
+  { pattern: /\b(greece|greek|athens|sidirokastro)\b/i, timeZone: 'Europe/Athens' },
+  { pattern: /\b(estonia|estonian|tallinn|tartu)\b/i, timeZone: 'Europe/Tallinn' },
+  { pattern: /\b(latvia|latvian|riga|jelgava)\b/i, timeZone: 'Europe/Riga' },
+  { pattern: /\b(lithuania|lithuanian|vilnius|kaunas|panevezys|panevėžys)\b/i, timeZone: 'Europe/Vilnius' },
   { pattern: /\b(netherlands|dutch|almere|den bosch|amsterdam|rotterdam)\b/i, timeZone: 'Europe/Amsterdam' },
   { pattern: /\b(belgium|belgian|leuven|brussels)\b/i, timeZone: 'Europe/Brussels' },
+  { pattern: /\b(luxembourg)\b/i, timeZone: 'Europe/Luxembourg' },
   { pattern: /\b(portugal|portuguese|caldas da rainha|lisbon)\b/i, timeZone: 'Europe/Lisbon' },
+  { pattern: /\b(malta|maltese)\b/i, timeZone: 'Europe/Malta' },
+  { pattern: /\b(cyprus|cypriot|nicosia)\b/i, timeZone: 'Asia/Nicosia' },
   { pattern: /\b(turkey|turkiye|türkiye|ankara|istanbul)\b/i, timeZone: 'Europe/Istanbul' },
-  { pattern: /\b(china|chinese|beijing|shenzhen|changzhou|ningbo|hangzhou|xiamen|chengdu|qingdao|wuhan|guangzhou|ruichang|baoji|shanghai)\b/i, timeZone: 'Asia/Shanghai' },
-  { pattern: /\b(hong kong)\b/i, timeZone: 'Asia/Hong_Kong' },
+  { pattern: /\b(israel|israeli|tel aviv|hazor)\b/i, timeZone: 'Asia/Jerusalem' },
+  { pattern: /\b(azerbaijan|baku)\b/i, timeZone: 'Asia/Baku' },
+  { pattern: /\b(iran|iranian|tehran|fajr)\b/i, timeZone: 'Asia/Tehran' },
   { pattern: /\b(taipei|kaohsiung|taiwan)\b/i, timeZone: 'Asia/Taipei' },
+  { pattern: /\b(hong kong)\b/i, timeZone: 'Asia/Hong_Kong' },
   { pattern: /\b(macau|macao)\b/i, timeZone: 'Asia/Macau' },
+  { pattern: /\b(china|chinese|beijing|shenzhen|changzhou|ningbo|hangzhou|xiamen|chengdu|qingdao|wuhan|guangzhou|ruichang|baoji|shanghai)\b/i, timeZone: 'Asia/Shanghai' },
   { pattern: /\b(japan|japanese|tokyo|osaka|yokohama|kumamoto)\b/i, timeZone: 'Asia/Tokyo' },
   { pattern: /\b(korea|korean|seoul|suwon|yeosu|iksan|gwangju)\b/i, timeZone: 'Asia/Seoul' },
+  { pattern: /\b(mongolia|mongolian|ulaanbaatar)\b/i, timeZone: 'Asia/Ulaanbaatar' },
   { pattern: /\b(malaysia|malaysian|kuala lumpur|axiata|ipoh|johor|penang)\b/i, timeZone: 'Asia/Kuala_Lumpur' },
   { pattern: /\b(singapore)\b/i, timeZone: 'Asia/Singapore' },
+  { pattern: /\b(brunei|bandar seri begawan)\b/i, timeZone: 'Asia/Brunei' },
   { pattern: /\b(bali|makassar|balikpapan)\b/i, timeZone: 'Asia/Makassar' },
-  { pattern: /\b(indonesia|indonesian|jakarta|istora|surabaya|medan|yogyakarta|pekanbaru|bandung)\b/i, timeZone: 'Asia/Jakarta' },
+  { pattern: /\b(indonesia|indonesian|jakarta|istora|surabaya|medan|yogyakarta|pekanbaru|bandung)\b/i, timeZone: 'Asia/Jakarta', multiZoneFallback: true },
   { pattern: /\b(thailand|thai|bangkok|nonthaburi|pathumwan)\b/i, timeZone: 'Asia/Bangkok' },
   { pattern: /\b(vietnam|vietnamese|ho chi minh|hanoi)\b/i, timeZone: 'Asia/Ho_Chi_Minh' },
+  { pattern: /\b(cambodia|cambodian|phnom penh)\b/i, timeZone: 'Asia/Phnom_Penh' },
+  { pattern: /\b(laos|lao|vientiane)\b/i, timeZone: 'Asia/Vientiane' },
+  { pattern: /\b(myanmar|yangon)\b/i, timeZone: 'Asia/Yangon' },
   { pattern: /\b(philippines|philippine|manila)\b/i, timeZone: 'Asia/Manila' },
   { pattern: /\b(perth)\b/i, timeZone: 'Australia/Perth' },
   { pattern: /\b(brisbane|gold coast)\b/i, timeZone: 'Australia/Brisbane' },
   { pattern: /\b(adelaide)\b/i, timeZone: 'Australia/Adelaide' },
   { pattern: /\b(melbourne|bendigo)\b/i, timeZone: 'Australia/Melbourne' },
-  { pattern: /\b(australia|australian|sydney)\b/i, timeZone: 'Australia/Sydney' },
+  { pattern: /\b(australia|australian|sydney)\b/i, timeZone: 'Australia/Sydney', multiZoneFallback: true },
   { pattern: /\b(new zealand|auckland|north harbour)\b/i, timeZone: 'Pacific/Auckland' },
   { pattern: /\b(calgary|edmonton|alberta)\b/i, timeZone: 'America/Edmonton' },
   { pattern: /\b(vancouver|british columbia)\b/i, timeZone: 'America/Vancouver' },
-  { pattern: /\b(canada|canadian|markham|toronto|ottawa|montreal)\b/i, timeZone: 'America/Toronto' },
+  { pattern: /\b(canada|canadian|markham|toronto|ottawa|montreal)\b/i, timeZone: 'America/Toronto', multiZoneFallback: true },
   { pattern: /\b(los angeles|california|anaheim|san diego)\b/i, timeZone: 'America/Los_Angeles' },
   { pattern: /\b(new york|boston|miami|orlando)\b/i, timeZone: 'America/New_York' },
-  { pattern: /\b(usa|us open|united states|council bluffs|fort worth|texas|chicago)\b/i, timeZone: 'America/Chicago' },
-  { pattern: /\b(brazil|brazilian|sao paulo|são paulo|rio de janeiro)\b/i, timeZone: 'America/Sao_Paulo' },
+  { pattern: /\b(usa|us open|united states|council bluffs|fort worth|texas|chicago)\b/i, timeZone: 'America/Chicago', multiZoneFallback: true },
+  { pattern: /\b(brazil|brazilian|sao paulo|são paulo|rio de janeiro)\b/i, timeZone: 'America/Sao_Paulo', multiZoneFallback: true },
   { pattern: /\b(peru|peruvian|lima)\b/i, timeZone: 'America/Lima' },
-  { pattern: /\b(mexico|mexican|guadalajara|aguascalientes|mexico city)\b/i, timeZone: 'America/Mexico_City' },
+  { pattern: /\b(colombia|colombian|bogota|bogotá|medellin|medellín)\b/i, timeZone: 'America/Bogota' },
+  { pattern: /\b(chile|chilean|santiago de chile)\b/i, timeZone: 'America/Santiago' },
+  { pattern: /\b(argentina|argentinian|buenos aires)\b/i, timeZone: 'America/Argentina/Buenos_Aires' },
+  { pattern: /\b(ecuador|quito|guayaquil)\b/i, timeZone: 'America/Guayaquil' },
+  { pattern: /\b(guatemala)\b/i, timeZone: 'America/Guatemala' },
+  { pattern: /\b(el salvador|san salvador)\b/i, timeZone: 'America/El_Salvador' },
+  { pattern: /\b(costa rica)\b/i, timeZone: 'America/Costa_Rica' },
+  { pattern: /\b(dominican|santo domingo)\b/i, timeZone: 'America/Santo_Domingo' },
+  { pattern: /\b(trinidad|tobago|port of spain)\b/i, timeZone: 'America/Port_of_Spain' },
+  { pattern: /\b(jamaica|jamaican)\b/i, timeZone: 'America/Jamaica' },
+  { pattern: /\b(cuba|cuban|havana)\b/i, timeZone: 'America/Havana' },
+  { pattern: /\b(venezuela|caracas)\b/i, timeZone: 'America/Caracas' },
+  { pattern: /\b(mexico|mexican|guadalajara|aguascalientes|mexico city)\b/i, timeZone: 'America/Mexico_City', multiZoneFallback: true },
   { pattern: /\b(uae|dubai|abu dhabi|al ain)\b/i, timeZone: 'Asia/Dubai' },
   { pattern: /\b(saudi|riyadh|jeddah)\b/i, timeZone: 'Asia/Riyadh' },
   { pattern: /\b(bahrain)\b/i, timeZone: 'Asia/Bahrain' },
   { pattern: /\b(qatar|doha)\b/i, timeZone: 'Asia/Qatar' },
+  { pattern: /\b(algeria|algerian|algiers|alger|oran|constantine|el biar)\b/i, timeZone: 'Africa/Algiers' },
+  { pattern: /\b(morocco|moroccan|casablanca|rabat|marrakech)\b/i, timeZone: 'Africa/Casablanca' },
+  { pattern: /\b(tunisia|tunisian|tunis)\b/i, timeZone: 'Africa/Tunis' },
   { pattern: /\b(egypt|egyptian|cairo)\b/i, timeZone: 'Africa/Cairo' },
-  { pattern: /\b(south africa|cape town|johannesburg|benoni)\b/i, timeZone: 'Africa/Johannesburg' },
+  { pattern: /\b(nigeria|nigerian|lagos|abuja)\b/i, timeZone: 'Africa/Lagos' },
+  { pattern: /\b(ghana|ghanaian|accra)\b/i, timeZone: 'Africa/Accra' },
+  { pattern: /\b(cameroon|yaounde|yaoundé|douala)\b/i, timeZone: 'Africa/Douala' },
+  { pattern: /\b(benin|cotonou)\b/i, timeZone: 'Africa/Porto-Novo' },
+  { pattern: /\b(kenya|kenyan|nairobi)\b/i, timeZone: 'Africa/Nairobi' },
   { pattern: /\b(uganda|ugandan|kampala)\b/i, timeZone: 'Africa/Kampala' },
+  { pattern: /\b(zambia|zambian|lusaka)\b/i, timeZone: 'Africa/Lusaka' },
+  { pattern: /\b(botswana|gaborone)\b/i, timeZone: 'Africa/Gaborone' },
+  { pattern: /\b(south africa|cape town|johannesburg|benoni)\b/i, timeZone: 'Africa/Johannesburg' },
+  { pattern: /\b(reunion|réunion|saint-denis)\b/i, timeZone: 'Indian/Reunion' },
+  { pattern: /\b(mauritius)\b/i, timeZone: 'Indian/Mauritius' },
   { pattern: /\b(kazakhstan|almaty|astana)\b/i, timeZone: 'Asia/Almaty' },
+  { pattern: /\b(pakistan|pakistani|islamabad|karachi|lahore)\b/i, timeZone: 'Asia/Karachi' },
   { pattern: /\b(bangladesh|dhaka)\b/i, timeZone: 'Asia/Dhaka' },
   { pattern: /\b(sri lanka|colombo)\b/i, timeZone: 'Asia/Colombo' },
   { pattern: /\b(nepal|kathmandu)\b/i, timeZone: 'Asia/Kathmandu' },
-  { pattern: /\b(mauritius)\b/i, timeZone: 'Indian/Mauritius' },
+  { pattern: /\b(maldives|maldivian|malé)\b/i, timeZone: 'Indian/Maldives' },
 ]
 
 function parseApiDateTimeAsUtcMs(value: string | null | undefined): number | null {
@@ -533,6 +585,7 @@ export function inferTournamentTimeZone(tournament: BwfTournament, matches: DayM
   const haystack = [tournament.name, tournament.slug, tournament.venue_name, tournament.venue_address1]
     .filter(Boolean)
     .join(' ')
+  const matchingHints = TOURNAMENT_TIMEZONE_HINTS.filter((hint) => hint.pattern.test(haystack))
   const samples = collectMatchOffsets(matches)
   const primarySample = samples.find((sample) => sample.isAnchored) ?? samples[0] ?? null
 
@@ -541,10 +594,8 @@ export function inferTournamentTimeZone(tournament: BwfTournament, matches: DayM
     const minOffset = Math.min(...samples.map((sample) => sample.offsetMinutes))
     const maxOffset = Math.max(...samples.map((sample) => sample.offsetMinutes))
 
-    for (const hint of TOURNAMENT_TIMEZONE_HINTS) {
-      if (!hint.pattern.test(haystack)) {
-        continue
-      }
+    // Pass 1: Prefer a matching hint whose UTC offset agrees with the API's matchTime vs matchTimeUtc offset.
+    for (const hint of matchingHints) {
       const matchesSampleOffset = samples.some(
         (sample) => Math.round(getTimeZoneOffsetMs(hint.timeZone, sample.utcInstant) / 60000) === sample.offsetMinutes,
       )
@@ -558,16 +609,18 @@ export function inferTournamentTimeZone(tournament: BwfTournament, matches: DayM
         }
       }
     }
+
+    // Pass 2: For a single-timezone country or specific city hint, trust the venue's known IANA timezone
+    // even when BWF's matchTimeUtc offset is misconfigured (e.g. left at UTC or truncated on half-hour zones).
+    const definiteHint = matchingHints.find((hint) => !hint.multiZoneFallback)
+    if (definiteHint) {
+      return definiteHint.timeZone
+    }
+
     return formatUtcOffset(primarySample.offsetMinutes)
   }
 
-  for (const hint of TOURNAMENT_TIMEZONE_HINTS) {
-    if (hint.pattern.test(haystack)) {
-      return hint.timeZone
-    }
-  }
-
-  return null
+  return matchingHints[0]?.timeZone ?? null
 }
 
 const TRAILING_ISO_DATE_PATTERN = /(\d{4}-\d{2}-\d{2})$/

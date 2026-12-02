@@ -25,7 +25,7 @@ import {
   type ResolvedTheme,
   type ThemePreference,
 } from './lib/theme'
-import { getRecentIsoWeeks, getTodayIsoDate, getWeekDaysForMonday, isValidTimeZone } from './lib/time'
+import { getRecentIsoWeeks, getTodayIsoDate, getWeekDaysForMonday, normalizeTimeZone } from './lib/time'
 import {
   detectNewlyStartedMatchTimes,
   getMatchKey,
@@ -101,6 +101,7 @@ export default function App() {
   const [urlAnnouncement, setUrlAnnouncement] = useState('')
   const [todayIso, setTodayIso] = useState(() => getTodayIsoDate())
   const [sourceTimeZone, setSourceTimeZone] = useState(DEFAULT_SOURCE_TIME_ZONE)
+  const [manualTimeZoneOverride, setManualTimeZoneOverride] = useState(false)
   const [content, setContent] = useState<ContentState | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
@@ -484,7 +485,7 @@ export default function App() {
         setServingTeams(nextServingTeams)
 
         const currentTz = sourceTimeZoneRef.current.trim()
-        let resolvedTimeZone = isValidTimeZone(currentTz) ? currentTz : DEFAULT_SOURCE_TIME_ZONE
+        let resolvedTimeZone = normalizeTimeZone(currentTz) ?? DEFAULT_SOURCE_TIME_ZONE
         if (!manualTimeZoneOverrideRef.current) {
           let detected = inferTournamentTimeZone(details.tournament, matches)
           if (!detected && matches.length === 0 && startDate !== contextDate) {
@@ -520,7 +521,7 @@ export default function App() {
           return
         }
         const currentTz = sourceTimeZoneRef.current.trim()
-        const resolvedTimeZone = isValidTimeZone(currentTz) ? currentTz : DEFAULT_SOURCE_TIME_ZONE
+        const resolvedTimeZone = normalizeTimeZone(currentTz) ?? DEFAULT_SOURCE_TIME_ZONE
         setContent({
           kind: 'html',
           rawHtml,
@@ -584,6 +585,7 @@ export default function App() {
       const normalized = validation.normalizedUrl
       if (normalized !== submittedUrl) {
         manualTimeZoneOverrideRef.current = false
+        setManualTimeZoneOverride(false)
         setSelectedCountry('')
       }
       setUrl(normalized)
@@ -628,6 +630,7 @@ export default function App() {
         return
       }
       manualTimeZoneOverrideRef.current = false
+      setManualTimeZoneOverride(false)
       handleSubmitUrl(nextUrl)
     },
     [url, handleSubmitUrl, clearErrorAnnouncement],
@@ -740,9 +743,8 @@ export default function App() {
     }
   }, [activeTournamentTitle])
 
-  const activeSourceTimeZone = isValidTimeZone(sourceTimeZone)
-    ? sourceTimeZone.trim()
-    : (content?.sourceTimeZone ?? DEFAULT_SOURCE_TIME_ZONE)
+  const activeSourceTimeZone =
+    normalizeTimeZone(sourceTimeZone) ?? content?.sourceTimeZone ?? DEFAULT_SOURCE_TIME_ZONE
 
   const convertedHtml = useMemo(() => {
     if (content?.kind !== 'html' || !content.rawHtml) {
@@ -760,6 +762,7 @@ export default function App() {
     'Europe/Copenhagen',
     'Europe/Zurich',
     'Europe/Helsinki',
+    'Africa/Algiers',
     'Africa/Cairo',
     'Asia/Kolkata',
     'Asia/Dubai',
@@ -849,6 +852,7 @@ export default function App() {
               onChange={(event) => {
                 const nextValue = event.target.value
                 manualTimeZoneOverrideRef.current = false
+                setManualTimeZoneOverride(false)
                 urlDirtyRef.current = true
                 setUrl(nextValue)
                 const validation = validateBwfUrl(nextValue)
@@ -937,9 +941,10 @@ export default function App() {
               value={sourceTimeZone}
               onChange={(event) => {
                 manualTimeZoneOverrideRef.current = true
+                setManualTimeZoneOverride(true)
                 setSourceTimeZone(event.target.value)
               }}
-              placeholder="Europe/Berlin"
+              placeholder="Europe/Berlin or GMT+1"
             />
             <datalist id="bwf-timezone-suggestions">
               {timezoneSuggestions.map((tz) => (
@@ -962,6 +967,7 @@ export default function App() {
             venue={[content.tournament.venue_name, content.tournament.venue_address1].filter(Boolean).join(', ')}
             contextDate={content.contextDate}
             sourceTimeZone={activeSourceTimeZone}
+            isManualSourceTimeZone={manualTimeZoneOverride}
             matches={content.matches}
             onlyInProgress={onlyInProgress}
             onOnlyInProgressChange={setOnlyInProgress}

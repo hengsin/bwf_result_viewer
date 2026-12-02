@@ -4,6 +4,7 @@ import {
   formatDurationMinutes,
   formatLongDate,
   formatTimeOfDay,
+  getTimeZoneOffsetMs,
   sourceWallTimeToInstant,
 } from './time'
 
@@ -297,22 +298,78 @@ export function matchHasCountry(countryCodes: readonly string[], selectedCountry
   return countryCodes.includes(normalized)
 }
 
-function parseMatchTime(
-  matchTime: string,
-): { year: number; month: number; day: number; hour: number; minute: number; second: number } {
-  const match = /^(\d{4})-(\d{1,2})-(\d{1,2})[ T](\d{1,2}):(\d{2})(?::(\d{2}))?/.exec(matchTime)
+function parseMatchTimeParts(
+  matchTime: string | null | undefined,
+): { year: number; month: number; day: number; hour: number; minute: number; second: number } | null {
+  if (!matchTime) {
+    return null
+  }
+  const match = /^(\d{4})-(\d{1,2})-(\d{1,2})[ T](\d{1,2}):(\d{2})(?::(\d{2}))?/.exec(matchTime.trim())
   if (!match) {
-    const now = new Date()
-    return { year: now.getFullYear(), month: now.getMonth() + 1, day: now.getDate(), hour: 0, minute: 0, second: 0 }
+    return null
   }
-  return {
-    year: Number(match[1]),
-    month: Number(match[2]),
-    day: Number(match[3]),
-    hour: Number(match[4]),
-    minute: Number(match[5]),
-    second: match[6] ? Number(match[6]) : 0,
+  const year = Number(match[1])
+  const month = Number(match[2])
+  const day = Number(match[3])
+  const hour = Number(match[4])
+  const minute = Number(match[5])
+  const second = match[6] ? Number(match[6]) : 0
+  if (year < 1970 || month < 1 || month > 12 || day < 1 || day > 31 || hour > 23 || minute > 59 || second > 59) {
+    return null
   }
+  return { year, month, day, hour, minute, second }
+}
+
+/**
+ * Resolves the scheduled instant of a match using `sourceTimeZone`.
+ *
+ * When `isManualSourceTimeZone` is true, always interprets `matchTime` in the user's chosen
+ * `sourceTimeZone`. Otherwise, still converts `matchTime` using `sourceTimeZone`, except when
+ * `sourceTimeZone` has a fractional-hour UTC offset (e.g. `Asia/Kolkata` +05:30) and `matchTime`
+ * differs from `matchTimeUtc` by less than an hour — which preserves the workaround for BWF's
+ * half-hour timezone truncation bug in `matchTime`.
+ */
+function resolveMatchScheduledInstant(
+  match: DayMatch,
+  sourceTimeZone: string,
+  isManualSourceTimeZone: boolean,
+): Date {
+  const wallParts = parseMatchTimeParts(match.matchTime)
+  const wallInstant = wallParts
+    ? sourceWallTimeToInstant(
+        wallParts.year,
+        wallParts.month,
+        wallParts.day,
+        wallParts.hour,
+        wallParts.minute,
+        wallParts.second,
+        sourceTimeZone,
+      )
+    : null
+  const utcInstant = parseMatchTimeUtc(match.matchTimeUtc)
+
+  if (isManualSourceTimeZone) {
+    if (wallInstant) {
+      return wallInstant
+    }
+    if (utcInstant) {
+      return utcInstant
+    }
+  } else if (wallInstant && utcInstant) {
+    const sourceOffsetMinutes = Math.round(getTimeZoneOffsetMs(sourceTimeZone, utcInstant) / 60_000)
+    const discrepancyMs = Math.abs(wallInstant.getTime() - utcInstant.getTime())
+    if (sourceOffsetMinutes % 60 !== 0 && discrepancyMs > 0 && discrepancyMs < 60 * 60 * 1000) {
+      return utcInstant
+    }
+    return wallInstant
+  } else if (wallInstant) {
+    return wallInstant
+  } else if (utcInstant) {
+    return utcInstant
+  }
+
+  const now = new Date()
+  return sourceWallTimeToInstant(now.getFullYear(), now.getMonth() + 1, now.getDate(), 0, 0, 0, sourceTimeZone)
 }
 
 /**
@@ -764,27 +821,14 @@ export function buildOrderedScheduleViews(
   tournamentCode = '',
   nowMs: number = Date.now(),
   actualStartTimes: Readonly<ActualStartTimesMap> = {},
+  isManualSourceTimeZone = false,
 ): MatchTimeView[] {
   const byCourt = new Map<string, MatchTimeView[]>()
 
   for (const match of matches) {
     const courtName = match.courtName && match.courtName.trim() !== '' ? match.courtName.trim() : 'Court TBC'
     const matchKey = getMatchKey(match, tournamentCode)
-    const utcInstant = parseMatchTimeUtc(match.matchTimeUtc)
-    const instant =
-      utcInstant ??
-      (() => {
-        const parts = parseMatchTime(match.matchTime)
-        return sourceWallTimeToInstant(
-          parts.year,
-          parts.month,
-          parts.day,
-          parts.hour,
-          parts.minute,
-          parts.second,
-          sourceTimeZone,
-        )
-      })()
+    const instant = resolveMatchScheduledInstant(match, sourceTimeZone, isManualSourceTimeZone)
     const formattedScheduledTime = formatTimeOfDay(instant, localTz)
     const rawActualStartMs = Object.hasOwn(actualStartTimes, matchKey) ? actualStartTimes[matchKey] : undefined
     const canShowActualStart =

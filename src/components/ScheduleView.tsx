@@ -382,6 +382,7 @@ interface ScheduleViewProps {
   venue: string
   contextDate: string
   sourceTimeZone: string
+  isManualSourceTimeZone?: boolean
   matches: DayMatch[]
   onlyInProgress: boolean
   onOnlyInProgressChange: (next: boolean) => void
@@ -406,6 +407,7 @@ export function ScheduleView({
   venue,
   contextDate,
   sourceTimeZone,
+  isManualSourceTimeZone = false,
   matches,
   onlyInProgress,
   onOnlyInProgressChange,
@@ -456,6 +458,7 @@ export function ScheduleView({
       tournamentCode,
       effectiveNowMs,
       actualStartTimes,
+      isManualSourceTimeZone,
     )
   }, [
     matches,
@@ -465,6 +468,7 @@ export function ScheduleView({
     tournamentCode,
     effectiveNowMs,
     actualStartTimes,
+    isManualSourceTimeZone,
     recalcTick,
     onlyInProgress,
     selectedCountry,
