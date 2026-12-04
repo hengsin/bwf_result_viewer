@@ -2858,14 +2858,14 @@ progress.loading-spinner.is-sm:indeterminate {
   flex: none;
 }
 
-.match-set .set-serving {
-  color: var(--live);
-  font-weight: 800;
-}
-
 .match-set .set-won {
   color: var(--live);
   font-weight: 700;
+}
+
+.match-set .set-loser {
+  font-weight: 600;
+  opacity: 0.7;
 }
 
 .match-set-separator {
@@ -2968,6 +2968,14 @@ progress.loading-spinner.is-sm:indeterminate {
 .has-winner .match-players .winner {
   color: var(--live);
   font-weight: 700;
+}
+
+.has-winner .match-players .winner .match-seed {
+  color: inherit;
+}
+
+.has-winner .match-players .match-team:not(.winner) {
+  opacity: 0.7;
 }
 
 @container (max-width: 600px) {

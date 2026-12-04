@@ -306,17 +306,21 @@ function renderScore(match: DayMatch, view: MatchTimeView, servingTeam: ServingT
       {score.map((set, index) => {
         const homePoints = set.home ?? 0
         const awayPoints = set.away ?? 0
-        const homeWon = (match.winner === 1 || (!live && homePoints > awayPoints)) && homePoints > awayPoints
-        const awayWon = (match.winner === 2 || (!live && awayPoints > homePoints)) && awayPoints > homePoints
+        const homeWon = homePoints > awayPoints
+        const awayWon = awayPoints > homePoints
+        const homeLost = awayWon || (match.winner === 2 && homePoints === awayPoints)
+        const awayLost = homeWon || (match.winner === 1 && homePoints === awayPoints)
         const isActiveSet = live && !isMatchFinished(match) && index === score.length - 1
         const homeServing = isActiveSet && servingTeam === 1
         const awayServing = isActiveSet && servingTeam === 2
+        const homeClassName = homeWon ? 'set-won' : homeLost ? 'set-loser' : undefined
+        const awayClassName = awayWon ? 'set-won' : awayLost ? 'set-loser' : undefined
         return (
           <span key={index} className={`match-set${isActiveSet ? ' is-active-set' : ''}`}>
             {homeServing ? <span className="set-serve-dot" aria-hidden="true" title="Team 1 serving" /> : null}
-            <span className={homeWon ? 'set-won' : homeServing ? 'set-serving' : undefined}>{homePoints}</span>
+            <span className={homeClassName}>{homePoints}</span>
             <span className="match-set-separator">-</span>
-            <span className={awayWon ? 'set-won' : awayServing ? 'set-serving' : undefined}>{awayPoints}</span>
+            <span className={awayClassName}>{awayPoints}</span>
             {awayServing ? <span className="set-serve-dot" aria-hidden="true" title="Team 2 serving" /> : null}
           </span>
         )
