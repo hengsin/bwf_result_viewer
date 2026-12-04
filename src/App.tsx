@@ -98,6 +98,7 @@ export default function App() {
   const [urlValidationError, setUrlValidationError] = useState<string | null>(() =>
     initialValidation && !initialValidation.valid ? initialValidation.error : null,
   )
+  const [showUrlForm, setShowUrlForm] = useState(() => Boolean(initialValidation && !initialValidation.valid))
   const [urlAnnouncement, setUrlAnnouncement] = useState('')
   const [todayIso, setTodayIso] = useState(() => getTodayIsoDate())
   const [sourceTimeZone, setSourceTimeZone] = useState(DEFAULT_SOURCE_TIME_ZONE)
@@ -571,10 +572,13 @@ export default function App() {
         urlHasBlurredRef.current = true
         clearErrorAnnouncement()
         setUrlValidationError(validation.error)
+        setShowUrlForm(true)
         if (urlInputRef.current) {
           urlInputRef.current.setCustomValidity(validation.error)
-          urlInputRef.current.focus()
         }
+        window.requestAnimationFrame(() => {
+          urlInputRef.current?.focus()
+        })
         return
       }
       clearErrorAnnouncement()
@@ -618,15 +622,18 @@ export default function App() {
       if (!nextUrl) {
         const message = url.trim()
           ? 'Please enter a valid URL first, then choose a day to set YYYY-MM-DD.'
-          : 'Enter a BWF results URL first, then choose a day to append YYYY-MM-DD.'
+          : 'Select a tournament first or enter a BWF results URL, then choose a day.'
         urlDirtyRef.current = true
         urlHasBlurredRef.current = true
         clearErrorAnnouncement()
         setUrlValidationError(message)
+        setShowUrlForm(true)
         if (urlInputRef.current) {
           urlInputRef.current.setCustomValidity(message)
-          urlInputRef.current.focus()
         }
+        window.requestAnimationFrame(() => {
+          urlInputRef.current?.focus()
+        })
         return
       }
       manualTimeZoneOverrideRef.current = false
@@ -821,7 +828,82 @@ export default function App() {
       </header>
 
       <section className="controls">
-        <form className="control-row" onSubmit={handleUrlFormSubmit} noValidate>
+        <WeekDateSelector
+          week={selectedWeek}
+          days={weekDays}
+          selectedDate={activeUrlDate}
+          onSelectDate={handleSelectWeekDate}
+        />
+
+        <WeekTournaments
+          selectedWeek={selectedWeek}
+          weekOptions={weekOptions}
+          onSelectWeek={handleSelectWeek}
+          tournaments={visibleCalendarTournaments}
+          loading={calendarLoading}
+          error={calendarError}
+          resolvingId={resolvingTournamentId}
+          resolveError={resolveTournamentError}
+          activeTournamentId={activeTournamentId}
+          onSelectTournament={(tournament) => {
+            void handleSelectTournament(tournament)
+          }}
+          onRetryLoad={handleRetryCalendar}
+        />
+
+        <div className="controls-secondary-grid">
+          <div className="control-row">
+            <label className="control-label" htmlFor="bwf-source-tz-input">
+              Source timezone
+            </label>
+            <input
+              id="bwf-source-tz-input"
+              className="tz-input"
+              type="text"
+              list="bwf-timezone-suggestions"
+              value={sourceTimeZone}
+              onChange={(event) => {
+                manualTimeZoneOverrideRef.current = true
+                setManualTimeZoneOverride(true)
+                setSourceTimeZone(event.target.value)
+              }}
+              placeholder="Europe/Berlin or GMT+1"
+            />
+            <datalist id="bwf-timezone-suggestions">
+              {timezoneSuggestions.map((tz) => (
+                <option key={tz} value={tz} />
+              ))}
+            </datalist>
+          </div>
+
+          <button
+            type="button"
+            className="sidebar-text-btn controls-url-toggle"
+            aria-expanded={showUrlForm}
+            aria-controls="bwf-url-form"
+            onClick={() => {
+              setShowUrlForm((current) => {
+                const next = !current
+                if (next) {
+                  window.requestAnimationFrame(() => {
+                    urlInputRef.current?.focus()
+                  })
+                }
+                return next
+              })
+            }}
+          >
+            {showUrlForm ? 'Hide schedule page URL' : 'Show schedule page URL'}
+          </button>
+        </div>
+
+        <form
+          id="bwf-url-form"
+          className="control-row controls-url-form"
+          onSubmit={handleUrlFormSubmit}
+          noValidate
+          hidden={!showUrlForm}
+        >
           <div className="control-label-row">
             <label className="control-label" htmlFor="bwf-url-input">
               Match schedule page URL
@@ -846,7 +928,6 @@ export default function App() {
               required
               value={url}
               placeholder={`https://bwfworldtour.bwfbadminton.com/tournament/.../results/${todayIso}`}
-              autoFocus
               aria-invalid={urlValidationError ? 'true' : 'false'}
               aria-describedby={urlValidationError ? 'bwf-url-hint bwf-url-error' : 'bwf-url-hint'}
               onChange={(event) => {
@@ -904,55 +985,6 @@ export default function App() {
             <span>{urlValidationError}</span>
           </div>
         </form>
-
-        <WeekDateSelector
-          week={selectedWeek}
-          days={weekDays}
-          selectedDate={activeUrlDate}
-          onSelectDate={handleSelectWeekDate}
-        />
-
-        <WeekTournaments
-          selectedWeek={selectedWeek}
-          weekOptions={weekOptions}
-          onSelectWeek={handleSelectWeek}
-          tournaments={visibleCalendarTournaments}
-          loading={calendarLoading}
-          error={calendarError}
-          resolvingId={resolvingTournamentId}
-          resolveError={resolveTournamentError}
-          activeTournamentId={activeTournamentId}
-          onSelectTournament={(tournament) => {
-            void handleSelectTournament(tournament)
-          }}
-          onRetryLoad={handleRetryCalendar}
-        />
-
-        <div className="controls-secondary-grid">
-          <div className="control-row">
-            <label className="control-label" htmlFor="bwf-source-tz-input">
-              Source timezone
-            </label>
-            <input
-              id="bwf-source-tz-input"
-              className="tz-input"
-              type="text"
-              list="bwf-timezone-suggestions"
-              value={sourceTimeZone}
-              onChange={(event) => {
-                manualTimeZoneOverrideRef.current = true
-                setManualTimeZoneOverride(true)
-                setSourceTimeZone(event.target.value)
-              }}
-              placeholder="Europe/Berlin or GMT+1"
-            />
-            <datalist id="bwf-timezone-suggestions">
-              {timezoneSuggestions.map((tz) => (
-                <option key={tz} value={tz} />
-              ))}
-            </datalist>
-          </div>
-        </div>
       </section>
 
       <main className="content-area">
@@ -988,7 +1020,9 @@ export default function App() {
         ) : null}
         {content?.kind === 'html' && convertedHtml ? <PageView html={convertedHtml} /> : null}
         {!content && !loading && !error ? (
-          <div className="status-box">Enter a BWF match schedule page URL ending with YYYY-MM-DD above and press Refresh.</div>
+          <div className="status-box">
+            Select a tournament above to load its match schedule, or click &ldquo;Show schedule page URL&rdquo; to enter a BWF link directly.
+          </div>
         ) : null}
       </main>
 

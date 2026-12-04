@@ -826,11 +826,28 @@ body {
 
 .controls-secondary-grid {
   display: grid;
-  grid-template-columns: minmax(190px, 280px);
+  grid-template-columns: minmax(190px, 280px) auto;
+  justify-content: space-between;
   gap: 12px 24px;
   align-items: end;
   padding-top: 14px;
   border-top: 1px solid var(--panel-border);
+}
+
+.controls-url-toggle {
+  justify-self: end;
+  min-block-size: 40px;
+  padding-inline: 10px;
+  white-space: nowrap;
+}
+
+.controls-url-form {
+  padding-top: 12px;
+  border-top: 1px solid var(--panel-border);
+}
+
+.controls-url-form[hidden] {
+  display: none;
 }
 
 .controls-row {
@@ -945,27 +962,6 @@ body {
   border: 0;
   margin: 0;
   padding: 0;
-}
-
-.week-selector > legend {
-  padding: 0;
-  margin-bottom: 6px;
-}
-
-.week-selector-legend {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 6px 12px;
-  inline-size: 100%;
-}
-
-.week-range-label {
-  font-size: var(--text-sm);
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  color: var(--text-muted);
 }
 
 .week-day-grid {
@@ -3257,6 +3253,14 @@ progress.loading-spinner.is-sm:indeterminate {
 
   .controls-secondary-grid {
     grid-template-columns: minmax(0, 1fr);
+    justify-content: stretch;
+  }
+
+  .controls-url-toggle {
+    justify-self: start;
+    min-block-size: 32px;
+    padding-inline: 8px;
+    margin-inline-start: -8px;
   }
 
   .week-day-grid {

@@ -8,23 +8,12 @@ interface WeekDateSelectorProps {
 }
 
 export function WeekDateSelector({ week, days, selectedDate, onSelectDate }: WeekDateSelectorProps) {
-  const firstDay = days[0]
-  const lastDay = days[days.length - 1]
-  const rangeLabel = firstDay && lastDay ? `${firstDay.isoDate} – ${lastDay.isoDate}` : ''
-  const headingLabel = week.isCurrent
-    ? 'Current week (Monday – Sunday)'
-    : `Week ${week.week}, ${week.weekYear} (Monday – Sunday)`
   const groupAriaLabel = week.isCurrent
     ? 'Select a date from the current week'
     : `Select a date from week ${week.week}, ${week.weekYear}`
 
   return (
-    <fieldset className="control-row week-selector">
-      <legend className="control-label week-selector-legend">
-        <span>{headingLabel}</span>
-        {rangeLabel ? <span className="week-range-label">{rangeLabel}</span> : null}
-      </legend>
-
+    <div className="control-row week-selector">
       <div className="week-day-grid" role="group" aria-label={groupAriaLabel}>
         {days.map((day) => {
           const isSelected = selectedDate === day.isoDate
@@ -45,6 +34,6 @@ export function WeekDateSelector({ week, days, selectedDate, onSelectDate }: Wee
           )
         })}
       </div>
-    </fieldset>
+    </div>
   )
 }
