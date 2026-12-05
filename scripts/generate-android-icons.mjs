@@ -14,7 +14,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url))
 const rootDir = resolve(__dirname, '..')
 const resDir = resolve(rootDir, 'android/app/src/main/res')
 const svgSource = await readFile(resolve(rootDir, 'public/favicon.svg'), 'utf8')
-const backgroundColor = '#0f1720'
+const backgroundColor = '#090b12'
 
 // The favicon draws its own rounded-rect background; adaptive icons use a solid
 // background colour instead, so the glyph is rendered without that rect.
