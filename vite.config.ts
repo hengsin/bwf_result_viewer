@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version?: string }
-const APP_VERSION = pkg.version ?? '1.0.7'
+const APP_VERSION = pkg.version ?? '1.0.8'
 
 // Proxy the BWF backend hosts so the browser can fetch them without CORS issues.
 // /proxy/<name>/... -> https://<host>/...
