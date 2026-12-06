@@ -92,8 +92,8 @@ npm run desktop:dev
 npm run build:desktop        # builds for current OS
 npm run build:desktop:linux  # Linux AppImage + tar.gz
 npm run build:desktop:win    # Windows portable .exe
-npm run build:desktop:mac    # macOS zip + dmg (requires macOS)
-npm run build:desktop:mac:zip # macOS zip only (works on Linux/macOS; add -- --arm64 for Apple Silicon)
+npm run build:desktop:mac     # macOS arm64 zip + dmg (requires macOS)
+npm run build:desktop:mac:zip # macOS arm64 zip only (works on Linux/macOS)
 ```
 
 Packaged binaries are written to `dist-desktop/`.

@@ -9,8 +9,12 @@ files:
 mac:
   icon: electron/icons/icon-512.png
   target:
-    - zip
-    - dmg
+    - target: zip
+      arch:
+        - arm64
+    - target: dmg
+      arch:
+        - arm64
 win:
   icon: electron/icons/icon-256.png
   target:
