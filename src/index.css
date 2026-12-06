@@ -1,16 +1,12 @@
 :root {
   color-scheme: light dark;
 
-  /* Typography tokens: 2 intentional families + strict compact scoreboard scale */
-  --font-display: 'Barlow Condensed', 'Montserrat', system-ui, -apple-system, sans-serif;
-  --font-sans: 'Barlow', 'Adwaita Sans', 'Inter', 'Noto Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  /* Typography: 2 intentional families + strict 3-size body scale */
+  --font-display: 'Barlow Condensed', 'Arial Narrow', system-ui, -apple-system, sans-serif;
+  --font-sans: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --text-heading: 1.5rem;
   --text-body: 0.9375rem;
   --text-sm: 0.8125rem;
-  --text-xs: 0.75rem;
-
-  /* Progressive gradient interpolation color space */
-  --in-oklab: ;
 
   /* Motion tokens */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
@@ -18,168 +14,160 @@
   --dur-med: 200ms;
   --dur-base: 220ms;
 
-  /* Modern architectural scoreboard geometry */
-  --radius-lg: 16px;
-  --radius: 14px;
-  --radius-md: 10px;
-  --radius-sm: 7px;
+  /* Crisp architectural geometry */
+  --radius-lg: 12px;
+  --radius: 10px;
+  --radius-md: 8px;
+  --radius-sm: 5px;
 
-  /* Raw light theme tokens — Broadcast Porcelain (Broadcast Indigo & Cyan) */
-  --bg-light: #f5f7fb;
-  --bg-glow-a-light: rgba(8, 145, 178, 0.11);
-  --bg-glow-b-light: rgba(79, 70, 229, 0.1);
+  /* Raw light theme tokens — Daylight Arena (Court Emerald & Broadcast Crimson) */
+  --bg-light: #f2f4f1;
   --panel-light: #ffffff;
   --panel-elevated-light: #ffffff;
-  --panel-subtle-light: #f8fafc;
-  --panel-hover-light: #eef2ff;
-  --panel-border-light: #e2e8f0;
-  --panel-border-strong-light: #cbd5e1;
-  --input-border-light: #94a3b8;
-  --text-light: #0f172a;
-  --text-secondary-light: #334155;
-  --text-muted-light: #64748b;
-  --brand-crimson-light: #4f46e5;
-  --brand-teal-light: #0891b2;
-  --brand-surface-light: #4f46e5;
+  --panel-subtle-light: #e9ede9;
+  --panel-hover-light: #e1ebe5;
+  --panel-border-light: #d7ded9;
+  --panel-border-strong-light: #b8c4bc;
+  --input-border-light: #8c9b92;
+  --text-light: #101714;
+  --text-secondary-light: #2e3b35;
+  --text-muted-light: #526059;
+  --brand-surface-light: #0a6c4e;
   --brand-ink-light: #ffffff;
-  --accent-light: #4f46e5;
-  --accent-hover-light: #4338ca;
-  --accent-text-light: #4338ca;
-  --accent-bg-light: rgba(79, 70, 229, 0.08);
-  --accent-bg-strong-light: rgba(79, 70, 229, 0.14);
-  --accent-border-light: rgba(79, 70, 229, 0.34);
-  --btn-bg-light: #4f46e5;
-  --btn-hover-light: #4338ca;
+  --brand-collar-light: #ff6b77;
+  --accent-light: #0a6c4e;
+  --accent-hover-light: #07543c;
+  --accent-text-light: #085a40;
+  --accent-bg-light: rgba(10, 108, 78, 0.08);
+  --accent-bg-strong-light: rgba(10, 108, 78, 0.15);
+  --accent-border-light: rgba(10, 108, 78, 0.34);
+  --winner-light: #085a40;
+  --winner-bg-light: rgba(10, 108, 78, 0.07);
+  --btn-bg-light: #0a6c4e;
+  --btn-hover-light: #07543c;
   --btn-text-light: #ffffff;
   --btn-hover-text-light: #ffffff;
-  --live-light: #047857;
-  --live-hover-light: #065f46;
-  --live-accent-light: #10b981;
-  --live-bg-light: rgba(16, 185, 129, 0.11);
-  --live-border-light: rgba(16, 185, 129, 0.38);
-  --live-badge-bg-light: #059669;
-  --live-badge-border-light: #059669;
+  --live-light: #c41e2e;
+  --live-hover-light: #9f1624;
+  --live-accent-light: #d92638;
+  --live-bg-light: rgba(217, 38, 56, 0.085);
+  --live-border-light: rgba(217, 38, 56, 0.34);
+  --live-badge-bg-light: #c41e2e;
+  --live-badge-border-light: #b01827;
   --live-badge-text-light: #ffffff;
-  --live-badge-shadow-light: rgba(5, 150, 105, 0.44);
-  --live-row-tint-light: rgba(16, 185, 129, 0.07);
-  --live-row-edge-light: rgba(8, 145, 178, 0.14);
-  --live-filter-bg-light: rgba(16, 185, 129, 0.1);
-  --live-pulse-start-light: rgba(16, 185, 129, 0.56);
-  --live-pulse-end-light: rgba(16, 185, 129, 0);
-  --scheduled-bg-light: #f1f5f9;
-  --scheduled-border-light: #cbd5e1;
-  --scheduled-text-light: #475569;
-  --court-header-bg-light: #f8fafd;
-  --warn-light: #d97706;
-  --warn-text-light: #b45309;
-  --warn-bg-light: rgba(245, 158, 11, 0.11);
-  --warn-border-light: rgba(245, 158, 11, 0.42);
-  --warn-ring-light: rgba(245, 158, 11, 0.18);
-  --finished-bg-light: #f8fafc;
-  --finished-text-light: #64748b;
-  --danger-light: #dc2626;
-  --danger-bg-light: rgba(220, 38, 38, 0.08);
-  --surface-hover-light: rgba(15, 23, 42, 0.045);
-  --surface-hover-strong-light: rgba(15, 23, 42, 0.085);
-  --match-row-hover-light: #f8faff;
-  --player-underline-light: rgba(100, 116, 139, 0.34);
-  --badge-bg-light: #eef2f6;
-  --score-bg-light: #f1f5f9;
-  --toast-header-bg-light: rgba(255, 255, 255, 0.92);
-  --toast-card-bg-light: rgba(255, 255, 255, 0.95);
-  --selection-bg-light: rgba(79, 70, 229, 0.16);
-  --scrollbar-track-light: #e2e8f0;
-  --scrollbar-thumb-light: #94a3b8;
-  --shadow-ambient-light: rgb(15 23 42 / 0.045);
-  --shadow-key-light: rgb(15 23 42 / 0.09);
-  --shadow-stuck-light: rgb(15 23 42 / 0.14);
-  --shadow-popover-light: rgb(15 23 42 / 0.18);
-  --panel-top-highlight-light: rgba(255, 255, 255, 0.96);
+  --live-row-tint-light: rgba(217, 38, 56, 0.045);
+  --live-row-edge-light: rgba(217, 38, 56, 0.12);
+  --live-filter-bg-light: rgba(217, 38, 56, 0.075);
+  --live-pulse-start-light: rgba(217, 38, 56, 0.55);
+  --live-pulse-end-light: rgba(217, 38, 56, 0);
+  --scheduled-bg-light: #edf1ee;
+  --scheduled-border-light: #c5d0c9;
+  --scheduled-text-light: #3d4b44;
+  --court-header-bg-light: #f4f7f5;
+  --warn-light: #c27803;
+  --warn-text-light: #925300;
+  --warn-bg-light: rgba(194, 120, 3, 0.09);
+  --warn-border-light: rgba(194, 120, 3, 0.36);
+  --warn-ring-light: rgba(194, 120, 3, 0.18);
+  --finished-bg-light: #f7f9f7;
+  --finished-text-light: #526059;
+  --danger-light: #b91c1c;
+  --danger-bg-light: rgba(185, 28, 28, 0.07);
+  --surface-hover-light: rgba(16, 23, 20, 0.045);
+  --surface-hover-strong-light: rgba(16, 23, 20, 0.085);
+  --match-row-hover-light: #f5f9f6;
+  --player-underline-light: rgba(82, 96, 89, 0.38);
+  --badge-bg-light: #e7ece8;
+  --score-bg-light: #eef2ef;
+  --toast-header-bg-light: rgba(255, 255, 255, 0.94);
+  --toast-card-bg-light: rgba(255, 255, 255, 0.96);
+  --selection-bg-light: rgba(10, 108, 78, 0.18);
+  --scrollbar-track-light: #e2e7e3;
+  --scrollbar-thumb-light: #8c9b92;
+  --shadow-ambient-light: rgb(16 23 20 / 0.05);
+  --shadow-key-light: rgb(16 23 20 / 0.1);
+  --shadow-stuck-light: rgb(16 23 20 / 0.14);
+  --shadow-popover-light: rgb(16 23 20 / 0.2);
   --active-segment-bg-light: #ffffff;
-  --active-segment-shadow-light: rgb(15 23 42 / 0.11);
-  --focus-ring-light: #4f46e5;
-  --focus-halo-light: rgba(79, 70, 229, 0.18);
+  --active-segment-shadow-light: rgb(16 23 20 / 0.1);
+  --focus-ring-light: #0a6c4e;
+  --focus-halo-light: rgba(10, 108, 78, 0.18);
 
-  /* Raw dark theme tokens — Broadcast Obsidian (Broadcast Indigo & Cyan) */
-  --bg-dark: #090b12;
-  --bg-glow-a-dark: rgba(34, 211, 238, 0.11);
-  --bg-glow-b-dark: rgba(99, 102, 241, 0.15);
-  --panel-dark: #111522;
-  --panel-elevated-dark: #161c2d;
-  --panel-subtle-dark: #0c101b;
-  --panel-hover-dark: #1a2236;
-  --panel-border-dark: #222a3f;
-  --panel-border-strong-dark: #334155;
-  --input-border-dark: #475569;
-  --text-dark: #f8fafc;
-  --text-secondary-dark: #cbd5e1;
-  --text-muted-dark: #94a3b8;
-  --brand-crimson-dark: #818cf8;
-  --brand-teal-dark: #22d3ee;
-  --brand-surface-dark: #4f46e5;
+  /* Raw dark theme tokens — Floodlit Arena (Pine Obsidian, Court Emerald & Crimson) */
+  --bg-dark: #0b100e;
+  --panel-dark: #121916;
+  --panel-elevated-dark: #17211d;
+  --panel-subtle-dark: #0e1412;
+  --panel-hover-dark: #1b2823;
+  --panel-border-dark: #212e28;
+  --panel-border-strong-dark: #31433b;
+  --input-border-dark: #445950;
+  --text-dark: #eef3f0;
+  --text-secondary-dark: #c4d1ca;
+  --text-muted-dark: #8ea197;
+  --brand-surface-dark: #0e7a58;
   --brand-ink-dark: #ffffff;
-  --accent-dark: #818cf8;
-  --accent-hover-dark: #a5b4fc;
-  --accent-text-dark: #a5b4fc;
-  --accent-bg-dark: rgba(129, 140, 248, 0.14);
-  --accent-bg-strong-dark: rgba(129, 140, 248, 0.24);
-  --accent-border-dark: rgba(129, 140, 248, 0.42);
-  --btn-bg-dark: #4f46e5;
-  --btn-hover-dark: #6366f1;
+  --brand-collar-dark: #ff6b77;
+  --accent-dark: #28c78f;
+  --accent-hover-dark: #3fd9a3;
+  --accent-text-dark: #5ae0b1;
+  --accent-bg-dark: rgba(40, 199, 143, 0.12);
+  --accent-bg-strong-dark: rgba(40, 199, 143, 0.22);
+  --accent-border-dark: rgba(40, 199, 143, 0.38);
+  --winner-dark: #5ae0b1;
+  --winner-bg-dark: rgba(40, 199, 143, 0.09);
+  --btn-bg-dark: #0e7a58;
+  --btn-hover-dark: #129169;
   --btn-text-dark: #ffffff;
   --btn-hover-text-dark: #ffffff;
-  --live-dark: #34d399;
-  --live-hover-dark: #6ee7b7;
-  --live-accent-dark: #10b981;
-  --live-bg-dark: rgba(52, 211, 153, 0.14);
-  --live-border-dark: rgba(52, 211, 153, 0.34);
-  --live-badge-bg-dark: #059669;
-  --live-badge-border-dark: rgba(52, 211, 153, 0.54);
-  --live-badge-text-dark: #ecfdf5;
-  --live-badge-shadow-dark: rgba(16, 185, 129, 0.38);
-  --live-row-tint-dark: rgba(16, 185, 129, 0.085);
-  --live-row-edge-dark: rgba(34, 211, 238, 0.15);
-  --live-filter-bg-dark: rgba(16, 185, 129, 0.13);
-  --live-pulse-start-dark: rgba(52, 211, 153, 0.58);
-  --live-pulse-end-dark: rgba(52, 211, 153, 0);
-  --scheduled-bg-dark: #161c2d;
-  --scheduled-border-dark: #2a344f;
-  --scheduled-text-dark: #94a3b8;
-  --court-header-bg-dark: #151b2c;
-  --warn-dark: #fbbf24;
-  --warn-text-dark: #fde68a;
-  --warn-bg-dark: rgba(251, 191, 36, 0.13);
-  --warn-border-dark: rgba(251, 191, 36, 0.42);
-  --warn-ring-dark: rgba(251, 191, 36, 0.2);
-  --finished-bg-dark: #0d111c;
-  --finished-text-dark: #94a3b8;
-  --danger-dark: #fb7185;
-  --danger-bg-dark: rgba(251, 113, 133, 0.14);
-  --surface-hover-dark: rgba(248, 250, 252, 0.06);
-  --surface-hover-strong-dark: rgba(248, 250, 252, 0.1);
-  --match-row-hover-dark: #161d2f;
-  --player-underline-dark: rgba(148, 163, 184, 0.42);
-  --badge-bg-dark: #1e263b;
-  --score-bg-dark: #0a0e18;
-  --toast-header-bg-dark: rgba(17, 21, 34, 0.9);
-  --toast-card-bg-dark: rgba(17, 21, 34, 0.94);
-  --selection-bg-dark: rgba(129, 140, 248, 0.3);
-  --scrollbar-track-dark: #0e1320;
-  --scrollbar-thumb-dark: #475569;
-  --shadow-ambient-dark: rgb(2 6 23 / 0.38);
-  --shadow-key-dark: rgb(2 6 23 / 0.58);
-  --shadow-stuck-dark: rgb(2 6 23 / 0.74);
-  --shadow-popover-dark: rgb(2 6 23 / 0.82);
-  --panel-top-highlight-dark: rgba(255, 255, 255, 0.065);
-  --active-segment-bg-dark: #1e263b;
-  --active-segment-shadow-dark: rgb(2 6 23 / 0.48);
-  --focus-ring-dark: #818cf8;
-  --focus-halo-dark: rgba(129, 140, 248, 0.25);
+  --live-dark: #ff6470;
+  --live-hover-dark: #ff858f;
+  --live-accent-dark: #ef3345;
+  --live-bg-dark: rgba(239, 51, 69, 0.14);
+  --live-border-dark: rgba(239, 51, 69, 0.42);
+  --live-badge-bg-dark: #cc1f2f;
+  --live-badge-border-dark: rgba(255, 100, 112, 0.5);
+  --live-badge-text-dark: #fff5f6;
+  --live-row-tint-dark: rgba(239, 51, 69, 0.075);
+  --live-row-edge-dark: rgba(239, 51, 69, 0.16);
+  --live-filter-bg-dark: rgba(239, 51, 69, 0.12);
+  --live-pulse-start-dark: rgba(255, 100, 112, 0.55);
+  --live-pulse-end-dark: rgba(255, 100, 112, 0);
+  --scheduled-bg-dark: #17201c;
+  --scheduled-border-dark: #2a3932;
+  --scheduled-text-dark: #9eb0a7;
+  --court-header-bg-dark: #16201c;
+  --warn-dark: #f5a623;
+  --warn-text-dark: #fbbf58;
+  --warn-bg-dark: rgba(245, 166, 35, 0.12);
+  --warn-border-dark: rgba(245, 166, 35, 0.4);
+  --warn-ring-dark: rgba(245, 166, 35, 0.22);
+  --finished-bg-dark: #0e1412;
+  --finished-text-dark: #8ea197;
+  --danger-dark: #ff707c;
+  --danger-bg-dark: rgba(255, 112, 124, 0.12);
+  --surface-hover-dark: rgba(238, 243, 240, 0.06);
+  --surface-hover-strong-dark: rgba(238, 243, 240, 0.11);
+  --match-row-hover-dark: #16201c;
+  --player-underline-dark: rgba(142, 161, 151, 0.44);
+  --badge-bg-dark: #1c2823;
+  --score-bg-dark: #0d1411;
+  --toast-header-bg-dark: rgba(18, 25, 22, 0.94);
+  --toast-card-bg-dark: rgba(18, 25, 22, 0.96);
+  --selection-bg-dark: rgba(40, 199, 143, 0.28);
+  --scrollbar-track-dark: #0f1613;
+  --scrollbar-thumb-dark: #3f5249;
+  --shadow-ambient-dark: rgb(0 0 0 / 0.36);
+  --shadow-key-dark: rgb(0 0 0 / 0.54);
+  --shadow-stuck-dark: rgb(0 0 0 / 0.72);
+  --shadow-popover-dark: rgb(0 0 0 / 0.8);
+  --active-segment-bg-dark: #1b2722;
+  --active-segment-shadow-dark: rgb(0 0 0 / 0.45);
+  --focus-ring-dark: #28c78f;
+  --focus-halo-dark: rgba(40, 199, 143, 0.26);
 
   /* Fallback semantic tokens for browsers without light-dark() */
   --bg: var(--bg-light);
-  --bg-glow-a: var(--bg-glow-a-light);
-  --bg-glow-b: var(--bg-glow-b-light);
   --panel: var(--panel-light);
   --panel-elevated: var(--panel-elevated-light);
   --panel-subtle: var(--panel-subtle-light);
@@ -190,16 +178,17 @@
   --text: var(--text-light);
   --text-secondary: var(--text-secondary-light);
   --text-muted: var(--text-muted-light);
-  --brand-crimson: var(--brand-crimson-light);
-  --brand-teal: var(--brand-teal-light);
   --brand-surface: var(--brand-surface-light);
   --brand-ink: var(--brand-ink-light);
+  --brand-collar: var(--brand-collar-light);
   --accent: var(--accent-light);
   --accent-hover: var(--accent-hover-light);
   --accent-text: var(--accent-text-light);
   --accent-bg: var(--accent-bg-light);
   --accent-bg-strong: var(--accent-bg-strong-light);
   --accent-border: var(--accent-border-light);
+  --winner: var(--winner-light);
+  --winner-bg: var(--winner-bg-light);
   --btn-bg: var(--btn-bg-light);
   --btn-hover: var(--btn-hover-light);
   --btn-text: var(--btn-text-light);
@@ -212,7 +201,6 @@
   --live-badge-bg: var(--live-badge-bg-light);
   --live-badge-border: var(--live-badge-border-light);
   --live-badge-text: var(--live-badge-text-light);
-  --live-badge-shadow: var(--live-badge-shadow-light);
   --live-row-tint: var(--live-row-tint-light);
   --live-row-edge: var(--live-row-edge-light);
   --live-filter-bg: var(--live-filter-bg-light);
@@ -246,7 +234,6 @@
   --shadow-key: var(--shadow-key-light);
   --shadow-stuck: var(--shadow-stuck-light);
   --shadow-popover: var(--shadow-popover-light);
-  --panel-top-highlight: var(--panel-top-highlight-light);
   --active-segment-bg: var(--active-segment-bg-light);
   --active-segment-shadow: var(--active-segment-shadow-light);
   --focus-ring: var(--focus-ring-light);
@@ -261,17 +248,9 @@
   }
 }
 
-@supports (background: linear-gradient(in oklab, white, black)) {
-  :root {
-    --in-oklab: in oklab;
-  }
-}
-
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: var(--bg-dark);
-    --bg-glow-a: var(--bg-glow-a-dark);
-    --bg-glow-b: var(--bg-glow-b-dark);
     --panel: var(--panel-dark);
     --panel-elevated: var(--panel-elevated-dark);
     --panel-subtle: var(--panel-subtle-dark);
@@ -282,16 +261,17 @@
     --text: var(--text-dark);
     --text-secondary: var(--text-secondary-dark);
     --text-muted: var(--text-muted-dark);
-    --brand-crimson: var(--brand-crimson-dark);
-    --brand-teal: var(--brand-teal-dark);
     --brand-surface: var(--brand-surface-dark);
     --brand-ink: var(--brand-ink-dark);
+    --brand-collar: var(--brand-collar-dark);
     --accent: var(--accent-dark);
     --accent-hover: var(--accent-hover-dark);
     --accent-text: var(--accent-text-dark);
     --accent-bg: var(--accent-bg-dark);
     --accent-bg-strong: var(--accent-bg-strong-dark);
     --accent-border: var(--accent-border-dark);
+    --winner: var(--winner-dark);
+    --winner-bg: var(--winner-bg-dark);
     --btn-bg: var(--btn-bg-dark);
     --btn-hover: var(--btn-hover-dark);
     --btn-text: var(--btn-text-dark);
@@ -304,7 +284,6 @@
     --live-badge-bg: var(--live-badge-bg-dark);
     --live-badge-border: var(--live-badge-border-dark);
     --live-badge-text: var(--live-badge-text-dark);
-    --live-badge-shadow: var(--live-badge-shadow-dark);
     --live-row-tint: var(--live-row-tint-dark);
     --live-row-edge: var(--live-row-edge-dark);
     --live-filter-bg: var(--live-filter-bg-dark);
@@ -338,7 +317,6 @@
     --shadow-key: var(--shadow-key-dark);
     --shadow-stuck: var(--shadow-stuck-dark);
     --shadow-popover: var(--shadow-popover-dark);
-    --panel-top-highlight: var(--panel-top-highlight-dark);
     --active-segment-bg: var(--active-segment-bg-dark);
     --active-segment-shadow: var(--active-segment-shadow-dark);
     --focus-ring: var(--focus-ring-dark);
@@ -349,8 +327,6 @@
 @supports not (color: light-dark(white, black)) {
   :root:has(> head > meta[name='color-scheme'][content='dark']) {
     --bg: var(--bg-dark);
-    --bg-glow-a: var(--bg-glow-a-dark);
-    --bg-glow-b: var(--bg-glow-b-dark);
     --panel: var(--panel-dark);
     --panel-elevated: var(--panel-elevated-dark);
     --panel-subtle: var(--panel-subtle-dark);
@@ -361,16 +337,17 @@
     --text: var(--text-dark);
     --text-secondary: var(--text-secondary-dark);
     --text-muted: var(--text-muted-dark);
-    --brand-crimson: var(--brand-crimson-dark);
-    --brand-teal: var(--brand-teal-dark);
     --brand-surface: var(--brand-surface-dark);
     --brand-ink: var(--brand-ink-dark);
+    --brand-collar: var(--brand-collar-dark);
     --accent: var(--accent-dark);
     --accent-hover: var(--accent-hover-dark);
     --accent-text: var(--accent-text-dark);
     --accent-bg: var(--accent-bg-dark);
     --accent-bg-strong: var(--accent-bg-strong-dark);
     --accent-border: var(--accent-border-dark);
+    --winner: var(--winner-dark);
+    --winner-bg: var(--winner-bg-dark);
     --btn-bg: var(--btn-bg-dark);
     --btn-hover: var(--btn-hover-dark);
     --btn-text: var(--btn-text-dark);
@@ -383,7 +360,6 @@
     --live-badge-bg: var(--live-badge-bg-dark);
     --live-badge-border: var(--live-badge-border-dark);
     --live-badge-text: var(--live-badge-text-dark);
-    --live-badge-shadow: var(--live-badge-shadow-dark);
     --live-row-tint: var(--live-row-tint-dark);
     --live-row-edge: var(--live-row-edge-dark);
     --live-filter-bg: var(--live-filter-bg-dark);
@@ -417,7 +393,6 @@
     --shadow-key: var(--shadow-key-dark);
     --shadow-stuck: var(--shadow-stuck-dark);
     --shadow-popover: var(--shadow-popover-dark);
-    --panel-top-highlight: var(--panel-top-highlight-dark);
     --active-segment-bg: var(--active-segment-bg-dark);
     --active-segment-shadow: var(--active-segment-shadow-dark);
     --focus-ring: var(--focus-ring-dark);
@@ -426,8 +401,6 @@
 
   :root:has(> head > meta[name='color-scheme'][content='light']) {
     --bg: var(--bg-light);
-    --bg-glow-a: var(--bg-glow-a-light);
-    --bg-glow-b: var(--bg-glow-b-light);
     --panel: var(--panel-light);
     --panel-elevated: var(--panel-elevated-light);
     --panel-subtle: var(--panel-subtle-light);
@@ -438,16 +411,17 @@
     --text: var(--text-light);
     --text-secondary: var(--text-secondary-light);
     --text-muted: var(--text-muted-light);
-    --brand-crimson: var(--brand-crimson-light);
-    --brand-teal: var(--brand-teal-light);
     --brand-surface: var(--brand-surface-light);
     --brand-ink: var(--brand-ink-light);
+    --brand-collar: var(--brand-collar-light);
     --accent: var(--accent-light);
     --accent-hover: var(--accent-hover-light);
     --accent-text: var(--accent-text-light);
     --accent-bg: var(--accent-bg-light);
     --accent-bg-strong: var(--accent-bg-strong-light);
     --accent-border: var(--accent-border-light);
+    --winner: var(--winner-light);
+    --winner-bg: var(--winner-bg-light);
     --btn-bg: var(--btn-bg-light);
     --btn-hover: var(--btn-hover-light);
     --btn-text: var(--btn-text-light);
@@ -460,7 +434,6 @@
     --live-badge-bg: var(--live-badge-bg-light);
     --live-badge-border: var(--live-badge-border-light);
     --live-badge-text: var(--live-badge-text-light);
-    --live-badge-shadow: var(--live-badge-shadow-light);
     --live-row-tint: var(--live-row-tint-light);
     --live-row-edge: var(--live-row-edge-light);
     --live-filter-bg: var(--live-filter-bg-light);
@@ -494,7 +467,6 @@
     --shadow-key: var(--shadow-key-light);
     --shadow-stuck: var(--shadow-stuck-light);
     --shadow-popover: var(--shadow-popover-light);
-    --panel-top-highlight: var(--panel-top-highlight-light);
     --active-segment-bg: var(--active-segment-bg-light);
     --active-segment-shadow: var(--active-segment-shadow-light);
     --focus-ring: var(--focus-ring-light);
@@ -505,8 +477,6 @@
 @supports (color: light-dark(white, black)) {
   :root {
     --bg: light-dark(var(--bg-light), var(--bg-dark));
-    --bg-glow-a: light-dark(var(--bg-glow-a-light), var(--bg-glow-a-dark));
-    --bg-glow-b: light-dark(var(--bg-glow-b-light), var(--bg-glow-b-dark));
     --panel: light-dark(var(--panel-light), var(--panel-dark));
     --panel-elevated: light-dark(var(--panel-elevated-light), var(--panel-elevated-dark));
     --panel-subtle: light-dark(var(--panel-subtle-light), var(--panel-subtle-dark));
@@ -517,16 +487,17 @@
     --text: light-dark(var(--text-light), var(--text-dark));
     --text-secondary: light-dark(var(--text-secondary-light), var(--text-secondary-dark));
     --text-muted: light-dark(var(--text-muted-light), var(--text-muted-dark));
-    --brand-crimson: light-dark(var(--brand-crimson-light), var(--brand-crimson-dark));
-    --brand-teal: light-dark(var(--brand-teal-light), var(--brand-teal-dark));
     --brand-surface: light-dark(var(--brand-surface-light), var(--brand-surface-dark));
     --brand-ink: light-dark(var(--brand-ink-light), var(--brand-ink-dark));
+    --brand-collar: light-dark(var(--brand-collar-light), var(--brand-collar-dark));
     --accent: light-dark(var(--accent-light), var(--accent-dark));
     --accent-hover: light-dark(var(--accent-hover-light), var(--accent-hover-dark));
     --accent-text: light-dark(var(--accent-text-light), var(--accent-text-dark));
     --accent-bg: light-dark(var(--accent-bg-light), var(--accent-bg-dark));
     --accent-bg-strong: light-dark(var(--accent-bg-strong-light), var(--accent-bg-strong-dark));
     --accent-border: light-dark(var(--accent-border-light), var(--accent-border-dark));
+    --winner: light-dark(var(--winner-light), var(--winner-dark));
+    --winner-bg: light-dark(var(--winner-bg-light), var(--winner-bg-dark));
     --btn-bg: light-dark(var(--btn-bg-light), var(--btn-bg-dark));
     --btn-hover: light-dark(var(--btn-hover-light), var(--btn-hover-dark));
     --btn-text: light-dark(var(--btn-text-light), var(--btn-text-dark));
@@ -539,7 +510,6 @@
     --live-badge-bg: light-dark(var(--live-badge-bg-light), var(--live-badge-bg-dark));
     --live-badge-border: light-dark(var(--live-badge-border-light), var(--live-badge-border-dark));
     --live-badge-text: light-dark(var(--live-badge-text-light), var(--live-badge-text-dark));
-    --live-badge-shadow: light-dark(var(--live-badge-shadow-light), var(--live-badge-shadow-dark));
     --live-row-tint: light-dark(var(--live-row-tint-light), var(--live-row-tint-dark));
     --live-row-edge: light-dark(var(--live-row-edge-light), var(--live-row-edge-dark));
     --live-filter-bg: light-dark(var(--live-filter-bg-light), var(--live-filter-bg-dark));
@@ -573,7 +543,6 @@
     --shadow-key: light-dark(var(--shadow-key-light), var(--shadow-key-dark));
     --shadow-stuck: light-dark(var(--shadow-stuck-light), var(--shadow-stuck-dark));
     --shadow-popover: light-dark(var(--shadow-popover-light), var(--shadow-popover-dark));
-    --panel-top-highlight: light-dark(var(--panel-top-highlight-light), var(--panel-top-highlight-dark));
     --active-segment-bg: light-dark(var(--active-segment-bg-light), var(--active-segment-bg-dark));
     --active-segment-shadow: light-dark(var(--active-segment-shadow-light), var(--active-segment-shadow-dark));
     --focus-ring: light-dark(var(--focus-ring-light), var(--focus-ring-dark));
@@ -589,7 +558,7 @@
 
 html {
   scroll-padding-top: 24px;
-  accent-color: var(--live);
+  accent-color: var(--accent);
   scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
 }
 
@@ -608,18 +577,9 @@ body {
   margin: 0;
   min-block-size: 100dvh;
   background-color: var(--bg);
-  background-image:
-    linear-gradient(
-      90deg var(--in-oklab),
-      var(--brand-crimson) 0%,
-      #6366f1 38%,
-      var(--brand-teal) 76%,
-      var(--live-accent) 100%
-    ),
-    radial-gradient(60rem 26rem at 6% -2%, var(--bg-glow-b), transparent 65%),
-    radial-gradient(54rem 24rem at 94% -2%, var(--bg-glow-a), transparent 65%);
-  background-size: 100% 4px, 100% 100%, 100% 100%;
-  background-position: top left, top left, top right;
+  background-image: linear-gradient(90deg, var(--accent) 0%, var(--accent) 100%);
+  background-size: 100% 3px;
+  background-position: top left;
   background-repeat: no-repeat;
   color: var(--text);
   font-family: var(--font-sans);
@@ -642,7 +602,7 @@ body {
 .app {
   max-width: 1280px;
   margin: 0 auto;
-  padding: max(16px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right))
+  padding: max(18px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right))
     max(44px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
   display: flex;
   flex-direction: column;
@@ -661,14 +621,14 @@ body {
   white-space: nowrap !important;
 }
 
-/* Broadcast Masthead — single crisp bar with integrated theme switcher */
+/* Championship Masthead — single crisp bar with architectural emblem & theme switcher */
 .app-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 14px 24px;
   padding-bottom: 14px;
-  border-bottom: 1px solid var(--panel-border);
+  border-bottom: 1px solid var(--panel-border-strong);
 }
 
 .app-header-main {
@@ -678,7 +638,7 @@ body {
 .app-header-brand {
   display: flex;
   align-items: center;
-  gap: 13px;
+  gap: 12px;
   min-width: 0;
 }
 
@@ -693,30 +653,22 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  inline-size: 42px;
-  block-size: 42px;
+  inline-size: 38px;
+  block-size: 38px;
   flex: none;
-  border-radius: 11px;
-  background: linear-gradient(135deg var(--in-oklab), var(--brand-surface) 0%, #6366f1 56%, #0891b2 100%);
+  border-radius: var(--radius-md);
+  background: var(--brand-surface);
   color: var(--brand-ink);
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.35),
-    0 6px 16px -4px rgba(79, 70, 229, 0.44),
-    0 2px 4px var(--shadow-ambient);
-}
-
-.brand-mark svg path[stroke='var(--brand-crimson)'] {
-  stroke: rgba(255, 255, 255, 0.92);
+  border: 1px solid var(--accent-border);
 }
 
 .app-header h1 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(1.65rem, 1.38rem + 1vw, 2.18rem);
+  font-size: clamp(1.75rem, 1.45rem + 1vw, 2.25rem);
   font-weight: 800;
-  line-height: 1.04;
-  letter-spacing: -0.015em;
+  line-height: 1;
+  letter-spacing: -0.02em;
   text-wrap: balance;
 }
 
@@ -724,16 +676,16 @@ body {
   margin: 0;
   color: var(--text-muted);
   font-size: var(--text-sm);
-  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.35;
   max-inline-size: 65ch;
-  text-wrap: pretty;
 }
 
 .app-header-actions {
   flex: none;
 }
 
-/* Compact Theme Selector inside Masthead */
+/* Segmented Theme Selector */
 .theme-selector {
   border: 0;
   margin: 0;
@@ -803,13 +755,11 @@ body {
   background: var(--active-segment-bg);
   border-color: var(--panel-border-strong);
   color: var(--text);
-  box-shadow:
-    0 1px 3px var(--active-segment-shadow),
-    inset 0 1px 0 var(--panel-top-highlight);
+  box-shadow: 0 1px 2px var(--active-segment-shadow);
 }
 
 .theme-option:is(.is-active, :has(:checked)) .theme-option-icon {
-  color: var(--brand-crimson);
+  color: var(--accent);
 }
 
 .theme-option:has(:focus-visible) {
@@ -821,7 +771,7 @@ body {
   flex: none;
 }
 
-/* Tournament Desk Control Deck — architectural, compact, zero nested card cages */
+/* Tournament Desk Control Sheet — flush hairline structure, zero nested card cages */
 .controls {
   background: var(--panel);
   border: 1px solid var(--panel-border);
@@ -829,11 +779,7 @@ body {
   padding: 14px 18px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  box-shadow:
-    inset 0 1px 0 var(--panel-top-highlight),
-    0 1px 2px var(--shadow-ambient),
-    0 8px 24px -10px var(--shadow-key);
+  gap: 14px;
 }
 
 .control-row {
@@ -853,17 +799,17 @@ body {
 
 .controls-secondary-grid {
   display: grid;
-  grid-template-columns: minmax(190px, 280px) auto;
+  grid-template-columns: minmax(200px, 280px) auto;
   justify-content: space-between;
   gap: 12px 24px;
   align-items: end;
-  padding-top: 14px;
+  padding-top: 12px;
   border-top: 1px solid var(--panel-border);
 }
 
 .controls-url-toggle {
   justify-self: end;
-  min-block-size: 40px;
+  min-block-size: 38px;
   padding-inline: 10px;
   white-space: nowrap;
 }
@@ -875,15 +821,6 @@ body {
 
 .controls-url-form[hidden] {
   display: none;
-}
-
-.controls-row {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px 14px;
-  min-block-size: 40px;
 }
 
 .control-label {
@@ -938,12 +875,12 @@ body {
 .interval-select {
   flex: 1;
   min-width: 0;
-  min-block-size: 40px;
+  min-block-size: 38px;
   background: var(--panel-subtle);
   border: 1px solid var(--input-border);
   border-radius: var(--radius-md);
   color: var(--text);
-  padding: 7px 12px;
+  padding: 6px 12px;
   font-size: var(--text-body);
   font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
@@ -984,7 +921,7 @@ body {
   background-color: var(--danger-bg);
 }
 
-/* Week date strip — architectural segmented calendar rail */
+/* Week date rail — flush hairline segmented calendar strip */
 .week-selector {
   border: 0;
   margin: 0;
@@ -1008,19 +945,18 @@ body {
   align-items: flex-start;
   justify-content: center;
   gap: 1px;
-  min-block-size: 44px;
+  min-block-size: 46px;
   padding: 7px 11px;
   border-radius: 0;
   border: 0;
-  background: var(--panel-subtle);
+  background: var(--panel);
   color: var(--text);
   font: inherit;
   text-align: start;
   cursor: pointer;
   transition:
     background-color var(--dur-fast) var(--ease-out),
-    color var(--dur-fast) var(--ease-out),
-    box-shadow var(--dur-fast) var(--ease-out);
+    color var(--dur-fast) var(--ease-out);
 }
 
 .week-day-btn:hover {
@@ -1033,7 +969,7 @@ body {
 }
 
 .week-day-btn.is-active {
-  background: linear-gradient(180deg var(--in-oklab), var(--active-segment-bg) 0%, var(--accent-bg) 100%);
+  background: var(--accent-bg);
   color: var(--text);
 }
 
@@ -1043,7 +979,7 @@ body {
   inset-inline: 0;
   inset-block-end: 0;
   block-size: 3px;
-  background: linear-gradient(90deg var(--in-oklab), var(--brand-crimson) 0%, var(--brand-teal) 100%);
+  background: var(--accent);
 }
 
 .week-day-top {
@@ -1071,7 +1007,7 @@ body {
   font-size: var(--text-sm);
   font-weight: 600;
   line-height: 1.2;
-  color: var(--live);
+  color: var(--accent-text);
 }
 
 .week-today-badge::before {
@@ -1079,7 +1015,7 @@ body {
   inline-size: 6px;
   block-size: 6px;
   border-radius: 50%;
-  background: var(--live);
+  background: var(--accent);
   flex: none;
 }
 
@@ -1094,9 +1030,9 @@ body {
   color: var(--text-secondary);
 }
 
-/* Week tournaments — compact hairline directory, zero nested card cages */
+/* Week tournaments — flush architectural hairline directory (zero nested cards) */
 .week-tournaments {
-  gap: 8px;
+  gap: 9px;
 }
 
 .week-tournaments-header {
@@ -1118,13 +1054,7 @@ body {
   margin: 0;
 }
 
-.week-tournaments-count {
-  font-size: var(--text-sm);
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  color: var(--text-muted);
-}
-
+.week-tournaments-count,
 .week-tournaments-range {
   font-size: var(--text-sm);
   font-weight: 500;
@@ -1193,44 +1123,50 @@ body {
   padding: 0;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 6px;
+  gap: 1px;
+  background: var(--panel-border);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
 }
 
 .tournament-list-item {
   min-width: 0;
   display: flex;
+  background: var(--panel);
 }
 
 .tournament-item-btn {
+  position: relative;
   flex: 1;
   min-width: 0;
-  min-block-size: 46px;
+  min-block-size: 50px;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   justify-content: center;
   gap: 2px;
-  padding: 7px 12px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--panel-border);
-  background: var(--panel-subtle);
+  padding: 9px 13px;
+  border-radius: 0;
+  border: 0;
+  background: var(--panel);
   color: var(--text);
   font: inherit;
   text-align: start;
   cursor: pointer;
   transition:
     background-color var(--dur-fast) var(--ease-out),
-    border-color var(--dur-fast) var(--ease-out),
     color var(--dur-fast) var(--ease-out),
-    transform var(--dur-fast) var(--ease-out),
     box-shadow var(--dur-fast) var(--ease-out);
 }
 
 .tournament-item-btn:hover:not(:disabled) {
   background: var(--panel-hover);
-  border-color: var(--accent-border);
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px -6px var(--shadow-key);
+}
+
+.tournament-item-btn:focus-visible {
+  outline-offset: -2px;
+  z-index: 1;
 }
 
 .tournament-item-btn:disabled {
@@ -1239,12 +1175,8 @@ body {
 }
 
 .tournament-item-btn.is-active {
-  background: linear-gradient(135deg var(--in-oklab), var(--accent-bg) 0%, var(--panel) 100%);
-  border-color: var(--brand-crimson);
-  color: var(--text);
-  box-shadow:
-    inset 0 1px 0 var(--panel-top-highlight),
-    0 4px 14px -6px rgba(79, 70, 229, 0.28);
+  background: var(--accent-bg);
+  box-shadow: inset 3px 0 0 var(--accent);
 }
 
 .tournament-item-top {
@@ -1258,11 +1190,12 @@ body {
 .tournament-item-name {
   font-size: var(--text-body);
   font-weight: 600;
-  line-height: 1.25;
+  line-height: 1.28;
 }
 
 .tournament-item-btn.is-active .tournament-item-name {
   color: var(--accent-text);
+  font-weight: 700;
 }
 
 .tournament-item-meta {
@@ -1295,21 +1228,9 @@ body {
   initial-value: , progress-dash 3s ease-in-out infinite;
 }
 
-progress.loading-spinner:indeterminate::-webkit-progress-bar {
-  display: none;
-  background: none;
-}
-
-progress.loading-spinner:indeterminate::-webkit-progress-value {
-  display: none;
-  background: none;
-}
-
-progress.loading-spinner:indeterminate::-moz-progress-bar {
-  display: none;
-  background: none;
-}
-
+progress.loading-spinner:indeterminate::-webkit-progress-bar,
+progress.loading-spinner:indeterminate::-webkit-progress-value,
+progress.loading-spinner:indeterminate::-moz-progress-bar,
 progress.loading-spinner:indeterminate::slider-fill {
   display: none;
   background: none;
@@ -1418,7 +1339,7 @@ progress.loading-spinner.is-sm:indeterminate {
 
 .auto-refresh-toggle input,
 .sidebar-checkbox {
-  accent-color: var(--live);
+  accent-color: var(--accent);
   width: 17px;
   height: 17px;
   margin: 0;
@@ -1426,89 +1347,77 @@ progress.loading-spinner.is-sm:indeterminate {
   flex: none;
 }
 
-/* Plain typographic countdown readout — zero decorative pill clutter */
+#bwf-only-in-progress {
+  accent-color: var(--live);
+}
+
 .countdown {
   font-size: var(--text-sm);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--text-muted);
-  padding: 0;
 }
 
 .countdown.is-active {
   color: var(--text-secondary);
 }
 
+/* Primary & Secondary Buttons — flat architectural craft, zero glossy gradients */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 7px;
-  background: linear-gradient(135deg var(--in-oklab), var(--btn-bg) 0%, var(--btn-hover) 100%);
+  background: var(--btn-bg);
   color: var(--btn-text);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  border: 1px solid transparent;
   border-radius: var(--radius-md);
-  min-block-size: 40px;
-  padding: 8px 18px;
+  min-block-size: 38px;
+  padding: 7px 16px;
   font-family: var(--font-sans);
   font-size: var(--text-body);
   font-weight: 600;
   cursor: pointer;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.24),
-    0 3px 10px -3px rgba(79, 70, 229, 0.36);
   transition:
     background-color var(--dur-fast) var(--ease-out),
     color var(--dur-fast) var(--ease-out),
     border-color var(--dur-fast) var(--ease-out),
-    transform var(--dur-fast) var(--ease-out),
-    box-shadow var(--dur-fast) var(--ease-out),
-    filter var(--dur-fast) var(--ease-out);
+    transform var(--dur-fast) var(--ease-out);
 }
 
 .btn:hover:not(:disabled) {
-  background: linear-gradient(135deg var(--in-oklab), var(--btn-hover) 0%, var(--btn-bg) 100%);
+  background: var(--btn-hover);
   color: var(--btn-hover-text);
-  transform: translateY(-1px);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.28),
-    0 6px 16px -4px rgba(79, 70, 229, 0.48);
 }
 
 .btn:active:not(:disabled) {
-  transform: translateY(0);
+  transform: translateY(1px);
 }
 
 .btn:disabled {
   opacity: 0.55;
   cursor: default;
-  box-shadow: none;
 }
 
 .btn-secondary {
   background: var(--panel);
   border-color: var(--input-border);
   color: var(--text);
-  box-shadow: none;
 }
 
 .btn-secondary:hover:not(:disabled) {
   background: var(--panel-hover);
   border-color: var(--text-secondary);
   color: var(--text);
-  box-shadow: none;
 }
 
-/* Main workspace — dissolves outer card cage when displaying schedule */
+/* Main workspace — dissolves outer box when showing live court sheets */
 .content-area {
   background: var(--panel);
   border: 1px solid var(--panel-border);
   border-radius: var(--radius);
   padding: 24px;
-  min-block-size: 240px;
-  box-shadow:
-    inset 0 1px 0 var(--panel-top-highlight),
-    0 1px 2px var(--shadow-ambient);
+  min-block-size: 220px;
 }
 
 .content-area:has(.schedule) {
@@ -1517,12 +1426,11 @@ progress.loading-spinner.is-sm:indeterminate {
   border-radius: 0;
   padding: 0;
   min-block-size: 0;
-  box-shadow: none;
 }
 
 .status-box {
   color: var(--text-muted);
-  padding: 40px 24px;
+  padding: 38px 24px;
   text-align: center;
   font-size: var(--text-body);
   text-wrap: pretty;
@@ -1551,6 +1459,7 @@ progress.loading-spinner.is-sm:indeterminate {
   color: var(--text);
 }
 
+/* Footer */
 .app-footer {
   display: flex;
   align-items: center;
@@ -1665,11 +1574,11 @@ progress.loading-spinner.is-sm:indeterminate {
   cursor: default;
 }
 
-/* Schedule layout + Sticky sidebar */
+/* Schedule Layout + Sticky Court Rail */
 .schedule--with-sidebar {
   display: grid;
   grid-template-columns: 264px minmax(0, 1fr);
-  gap: 22px;
+  gap: 20px;
   align-items: start;
 }
 
@@ -1677,7 +1586,7 @@ progress.loading-spinner.is-sm:indeterminate {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  gap: 22px;
 }
 
 .court-sidebar {
@@ -1697,14 +1606,11 @@ progress.loading-spinner.is-sm:indeterminate {
   padding: 16px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 15px;
   min-width: 0;
   max-block-size: calc(100dvh - 32px);
   overflow-y: auto;
   scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
-  box-shadow:
-    inset 0 1px 0 var(--panel-top-highlight),
-    0 1px 2px var(--shadow-ambient);
   transition:
     box-shadow var(--dur-med) var(--ease-out),
     border-color var(--dur-med) var(--ease-out);
@@ -1713,9 +1619,7 @@ progress.loading-spinner.is-sm:indeterminate {
 @container court-sidebar scroll-state(stuck: top) {
   .court-sidebar-panel {
     border-color: var(--panel-border-strong);
-    box-shadow:
-      inset 0 1px 0 var(--panel-top-highlight),
-      0 14px 32px -8px var(--shadow-stuck);
+    box-shadow: 0 12px 28px -10px var(--shadow-stuck);
   }
 }
 
@@ -1727,7 +1631,7 @@ progress.loading-spinner.is-sm:indeterminate {
 }
 
 .sidebar-section + .sidebar-section {
-  padding-top: 15px;
+  padding-top: 14px;
   border-top: 1px solid var(--panel-border);
 }
 
@@ -1759,7 +1663,9 @@ progress.loading-spinner.is-sm:indeterminate {
   gap: 8px;
 }
 
-.court-sidebar-eyebrow {
+.sidebar-section-title {
+  margin: 0;
+  font-family: var(--font-sans);
   font-size: var(--text-sm);
   font-weight: 700;
   color: var(--text-secondary);
@@ -1787,7 +1693,7 @@ progress.loading-spinner.is-sm:indeterminate {
   color: var(--accent-text);
 }
 
-/* Flat interactive filter toggle row — zero nested card border */
+/* Interactive filter toggle row */
 .sidebar-filter-row {
   display: flex;
   align-items: center;
@@ -1824,7 +1730,6 @@ progress.loading-spinner.is-sm:indeterminate {
   min-block-size: 24px;
 }
 
-/* Plain tabular count — zero decorative bubble pills */
 .sidebar-pill {
   display: inline-flex;
   align-items: center;
@@ -1851,11 +1756,11 @@ progress.loading-spinner.is-sm:indeterminate {
   color: var(--text-muted);
 }
 
-/* Branded Select Styling with progressive enhancement via appearance: base-select */
+/* Branded Select Styling with appearance: base-select progressive enhancement */
 .country-select {
   inline-size: 100%;
   min-block-size: 38px;
-  padding: 7px 11px;
+  padding: 6px 11px;
   border-radius: var(--radius-md);
   border: 1px solid var(--input-border);
   background-color: var(--panel-subtle);
@@ -1912,7 +1817,7 @@ progress.loading-spinner.is-sm:indeterminate {
     max-block-size: 280px;
     box-shadow:
       0 4px 12px var(--shadow-ambient),
-      0 18px 38px var(--shadow-popover);
+      0 16px 34px var(--shadow-popover);
   }
 
   .country-select option,
@@ -1945,7 +1850,7 @@ progress.loading-spinner.is-sm:indeterminate {
   }
 }
 
-/* Pinned matches section in sidebar */
+/* Pinned matches — hairline rows with Shuttlecock Gold left rail (no nested card cages) */
 .sidebar-empty-hint {
   margin: 0;
   font-size: var(--text-sm);
@@ -1960,24 +1865,22 @@ progress.loading-spinner.is-sm:indeterminate {
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
 }
 
 .pinned-item {
   display: flex;
   align-items: stretch;
-  background: linear-gradient(135deg var(--in-oklab), var(--warn-bg) 0%, var(--panel-subtle) 65%);
-  border: 1px solid var(--warn-border);
-  border-radius: var(--radius-md);
-  overflow: hidden;
-  transition:
-    border-color var(--dur-fast) var(--ease-out),
-    box-shadow var(--dur-fast) var(--ease-out);
+  background: var(--warn-bg);
+  border-inline-start: 3px solid var(--warn);
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+
+.pinned-item + .pinned-item {
+  border-top: 1px solid var(--panel-border);
 }
 
 .pinned-item:hover {
-  border-color: var(--warn);
-  box-shadow: 0 3px 10px -5px var(--warn-ring);
+  background: var(--panel-hover);
 }
 
 .pinned-item-jump {
@@ -1991,13 +1894,8 @@ progress.loading-spinner.is-sm:indeterminate {
   padding: 8px 10px;
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 2px;
   cursor: pointer;
-  transition: background-color var(--dur-fast) var(--ease-out);
-}
-
-.pinned-item-jump:hover {
-  background: var(--surface-hover);
 }
 
 .pinned-item-top {
@@ -2011,7 +1909,7 @@ progress.loading-spinner.is-sm:indeterminate {
 .pinned-item-court {
   font-size: var(--text-sm);
   font-weight: 700;
-  color: var(--text-muted);
+  color: var(--text-secondary);
 }
 
 .pinned-hint-badge {
@@ -2106,7 +2004,7 @@ progress.loading-spinner.is-sm:indeterminate {
 }
 
 .alert-status-note.is-active {
-  color: var(--live);
+  color: var(--accent-text);
   font-weight: 600;
 }
 
@@ -2128,16 +2026,15 @@ progress.loading-spinner.is-sm:indeterminate {
   flex-direction: column;
   align-items: flex-start;
   gap: 4px;
-  padding: 9px 11px;
-  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  border-inline-start: 3px solid var(--warn);
   background: var(--warn-bg);
-  border: 1px solid var(--warn-border);
   font-size: var(--text-sm);
   color: var(--warn-text);
   line-height: 1.45;
 }
 
-/* Courts navigation in sidebar */
+/* Courts navigation */
 .court-sidebar-current {
   display: flex;
   flex-direction: column;
@@ -2185,7 +2082,6 @@ progress.loading-spinner.is-sm:indeterminate {
   min-block-size: 36px;
   padding: 6px 11px;
   border-radius: var(--radius-sm);
-  border: 1px solid transparent;
   color: var(--text-muted);
   text-decoration: none;
   font-size: var(--text-body);
@@ -2193,7 +2089,7 @@ progress.loading-spinner.is-sm:indeterminate {
   transition:
     background-color var(--dur-fast) var(--ease-out),
     color var(--dur-fast) var(--ease-out),
-    border-color var(--dur-fast) var(--ease-out);
+    box-shadow var(--dur-fast) var(--ease-out);
 }
 
 .court-nav-link:hover {
@@ -2202,8 +2098,8 @@ progress.loading-spinner.is-sm:indeterminate {
 }
 
 .court-nav-link:is(:target-current, .target-current) {
-  background: linear-gradient(90deg var(--in-oklab), var(--accent-bg) 0%, transparent 100%);
-  border-color: var(--accent-border);
+  background: var(--accent-bg);
+  box-shadow: inset 3px 0 0 var(--accent);
   color: var(--accent-text);
   font-weight: 700;
 }
@@ -2280,19 +2176,11 @@ progress.loading-spinner.is-sm:indeterminate {
 
 /* Championship Tournament Header Banner */
 .schedule-header {
-  background:
-    linear-gradient(90deg var(--in-oklab), var(--brand-crimson) 0%, #6366f1 48%, var(--brand-teal) 100%)
-      0 0 / 100% 3px no-repeat,
-    radial-gradient(480px 180px at 96% 0%, var(--accent-bg), transparent 72%),
-    var(--panel);
+  background: var(--panel);
   border: 1px solid var(--panel-border-strong);
+  border-top: 3px solid var(--accent);
   border-radius: var(--radius);
-  padding: 20px 22px 14px;
-  overflow: hidden;
-  box-shadow:
-    inset 0 1px 0 var(--panel-top-highlight),
-    0 2px 6px var(--shadow-ambient),
-    0 12px 26px -16px var(--shadow-key);
+  padding: 18px 20px 14px;
 }
 
 .schedule-header-top {
@@ -2304,11 +2192,11 @@ progress.loading-spinner.is-sm:indeterminate {
 }
 
 .schedule-header h2 {
-  margin: 0 0 4px;
+  margin: 0 0 3px;
   font-family: var(--font-display);
   font-size: var(--text-heading);
   font-weight: 800;
-  line-height: 1.1;
+  line-height: 1.08;
   letter-spacing: -0.015em;
   text-wrap: balance;
 }
@@ -2327,7 +2215,7 @@ progress.loading-spinner.is-sm:indeterminate {
   margin-top: 2px;
 }
 
-/* Plain typographic broadcast stats — zero decorative pill boxes */
+/* Plain typographic broadcast stats — hairline divided, zero decorative capsules */
 .schedule-summary-pills {
   display: flex;
   align-items: center;
@@ -2375,29 +2263,18 @@ progress.loading-spinner.is-sm:indeterminate {
   font-weight: 600;
 }
 
-/* Court sections — Self-contained Broadcast Match Sheet */
+/* Court Match Sheet */
 .court-block {
   scroll-margin-top: 24px;
-  background:
-    linear-gradient(90deg var(--in-oklab), var(--brand-crimson) 0%, #6366f1 52%, var(--brand-teal) 100%)
-      0 0 / 100% 3px no-repeat,
-    var(--panel);
+  background: var(--panel);
   border: 1px solid var(--panel-border-strong);
+  border-top: 3px solid var(--accent);
   border-radius: var(--radius);
-  padding-top: 3px;
   overflow: hidden;
-  box-shadow:
-    inset 0 1px 0 var(--panel-top-highlight),
-    0 2px 6px var(--shadow-ambient),
-    0 14px 30px -16px var(--shadow-key);
 }
 
 .court-block.has-live {
-  background:
-    linear-gradient(90deg var(--in-oklab), var(--live-accent) 0%, var(--brand-teal) 100%)
-      0 0 / 100% 3px no-repeat,
-    var(--panel);
-  border-color: var(--live-border);
+  border-top-color: var(--live-accent);
 }
 
 .court-block:focus {
@@ -2416,19 +2293,9 @@ progress.loading-spinner.is-sm:indeterminate {
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
-  margin-bottom: 0;
-  padding: 12px 18px;
-  background:
-    linear-gradient(90deg var(--in-oklab), var(--accent-bg) 0%, transparent 46%),
-    var(--court-header-bg);
+  padding: 11px 18px;
+  background: var(--court-header-bg);
   border-bottom: 1px solid var(--panel-border-strong);
-}
-
-.court-block.has-live .court-heading-row {
-  background:
-    linear-gradient(90deg var(--in-oklab), var(--live-bg) 0%, transparent 54%),
-    var(--court-header-bg);
-  border-bottom-color: var(--live-border);
 }
 
 .court-name {
@@ -2451,14 +2318,14 @@ progress.loading-spinner.is-sm:indeterminate {
   inline-size: 4px;
   block-size: 0.78em;
   border-radius: 2px;
-  background: linear-gradient(180deg var(--in-oklab), var(--brand-crimson) 0%, var(--brand-teal) 100%);
+  background: var(--accent);
   align-self: center;
   margin-inline-end: 5px;
   flex: none;
 }
 
 .court-block.has-live .court-name::before {
-  background: linear-gradient(180deg var(--in-oklab), var(--live-accent) 0%, var(--brand-teal) 100%);
+  background: var(--live-accent);
 }
 
 .court-location {
@@ -2483,33 +2350,33 @@ progress.loading-spinner.is-sm:indeterminate {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: var(--live-bg);
-  border: 1px solid var(--live-border);
   color: var(--live);
   font-weight: 700;
+}
+
+.court-heading-live + .court-heading-count {
+  padding-inline-start: 10px;
+  border-inline-start: 1px solid var(--panel-border-strong);
 }
 
 .court-heading-count {
   color: var(--text-secondary);
 }
 
-/* Unified architectural match sheet inside each framed court card */
+/* Architectural Match Rows & Two-Lane Broadcast Scoreboard */
 .match-list {
   container-type: inline-size;
   display: flex;
   flex-direction: column;
-  background: transparent;
 }
 
 .match-row {
   display: grid;
-  grid-template-columns: 140px minmax(0, 1fr) auto;
+  grid-template-columns: 128px minmax(0, 1fr) 124px;
   gap: 12px 18px;
   align-items: start;
   background: var(--panel);
-  padding: 15px 18px;
+  padding: 14px 18px;
   scroll-margin-top: 96px;
   transition:
     background-color var(--dur-fast) var(--ease-out),
@@ -2534,31 +2401,23 @@ progress.loading-spinner.is-sm:indeterminate {
 }
 
 .match-row.status-waiting {
-  background: linear-gradient(90deg var(--in-oklab), var(--warn-bg) 0%, transparent 32%), var(--panel);
+  box-shadow: inset 3px 0 0 var(--warn);
 }
 
 .match-row.is-pinned {
-  background: linear-gradient(90deg var(--in-oklab), var(--warn-bg) 0%, transparent 48%), var(--panel);
-  box-shadow:
-    inset 0 1px 0 var(--warn-border),
-    inset 0 -1px 0 var(--warn-border);
+  background: var(--warn-bg);
+  box-shadow: inset 3px 0 0 var(--warn);
 }
 
 .match-row.status-live,
 .match-row.status-live.is-pinned {
-  background:
-    linear-gradient(90deg var(--in-oklab), var(--live-row-edge) 0%, var(--live-row-tint) 40%, var(--live-row-tint) 100%),
-    var(--panel);
-  box-shadow:
-    inset 0 1px 0 var(--live-border),
-    inset 0 -1px 0 var(--live-border);
+  background: var(--live-row-tint);
+  box-shadow: inset 3px 0 0 var(--live-accent);
 }
 
 .match-row.status-live:hover,
 .match-row.status-live.is-pinned:hover {
-  background:
-    linear-gradient(90deg var(--in-oklab), var(--live-row-edge) 0%, var(--live-bg) 46%, var(--live-row-tint) 100%),
-    var(--match-row-hover);
+  background: var(--live-bg);
 }
 
 .match-row.is-focused-target {
@@ -2566,7 +2425,7 @@ progress.loading-spinner.is-sm:indeterminate {
 }
 
 .match-row.status-live.is-focused-target {
-  box-shadow: inset 0 0 0 2px var(--live);
+  box-shadow: inset 0 0 0 2px var(--live-accent);
 }
 
 .match-row.status-finished:not(.is-pinned) {
@@ -2577,6 +2436,7 @@ progress.loading-spinner.is-sm:indeterminate {
   background: var(--panel);
 }
 
+/* Left Column: Start Time & Court Order */
 .match-time {
   display: flex;
   flex-direction: column;
@@ -2587,18 +2447,6 @@ progress.loading-spinner.is-sm:indeterminate {
 
 .match-row.status-live .match-time {
   border-inline-end-color: var(--live-border);
-}
-
-.match-live-kicker {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 0.75rem;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  line-height: 1.2;
-  color: var(--live);
-  margin-bottom: 2px;
 }
 
 .match-time-value {
@@ -2628,7 +2476,7 @@ progress.loading-spinner.is-sm:indeterminate {
   font-size: var(--text-sm);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  color: var(--live);
+  color: var(--accent-text);
   line-height: 1.3;
   margin-top: 2px;
 }
@@ -2650,18 +2498,19 @@ progress.loading-spinner.is-sm:indeterminate {
 }
 
 .match-order-badge {
-  margin-top: 4px;
+  margin-top: 3px;
   font-size: var(--text-sm);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--text-muted);
 }
 
+/* Center Column: Match Meta + Two-Lane Scoreboard Matrix */
 .match-main {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 8px;
 }
 
 .match-title {
@@ -2685,7 +2534,8 @@ progress.loading-spinner.is-sm:indeterminate {
 }
 
 .match-type::before,
-.match-round::before {
+.match-round::before,
+.match-duration::before {
   content: '·';
   margin-inline-end: 8px;
   color: var(--panel-border-strong);
@@ -2694,6 +2544,21 @@ progress.loading-spinner.is-sm:indeterminate {
 
 .match-round {
   font-weight: 500;
+}
+
+.match-duration {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.match-duration-icon {
+  flex: none;
 }
 
 .match-pin-status {
@@ -2719,22 +2584,49 @@ progress.loading-spinner.is-sm:indeterminate {
   color: var(--finished-text);
 }
 
-.match-players {
+/* Two-Lane Broadcast Scoreboard */
+.match-scoreboard {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.match-lane {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 6px 10px;
-  font-size: var(--text-body);
-  font-weight: 600;
-  line-height: 1.45;
-  color: var(--text);
+  gap: 8px 14px;
+  min-block-size: 30px;
+}
+
+.match-lane + .match-lane {
+  padding-top: 4px;
+  border-top: 1px solid var(--panel-border);
+}
+
+.match-lane.is-winner .match-team {
+  color: var(--winner);
+  font-weight: 700;
+}
+
+.match-lane.is-winner .match-seed {
+  color: var(--winner);
+}
+
+.match-lane.is-loser .match-team {
+  opacity: 0.66;
 }
 
 .match-team {
-  display: inline-flex;
+  display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 4px 7px;
+  min-width: 0;
+  font-size: var(--text-body);
+  font-weight: 600;
+  line-height: 1.38;
+  color: var(--text);
 }
 
 .match-player {
@@ -2765,7 +2657,7 @@ progress.loading-spinner.is-sm:indeterminate {
   interest-delay-end: var(--interest-delay-end);
 }
 
-.match-players:has([interestfor]:is(:interest-source, .interest-source)) [interestfor] {
+.match-scoreboard:has([interestfor]:is(:interest-source, .interest-source)) [interestfor] {
   --interest-delay-start: 0s;
 }
 
@@ -2776,10 +2668,10 @@ progress.loading-spinner.is-sm:indeterminate {
   text-decoration-color: currentColor;
 }
 
-.has-winner .match-players .winner .player-trigger:hover,
-.has-winner .match-players .winner .player-trigger:focus-visible,
-.has-winner .match-players .winner .player-trigger:is(:interest-source, .interest-source) {
-  color: var(--live-hover);
+.match-lane.is-winner .player-trigger:hover,
+.match-lane.is-winner .player-trigger:focus-visible,
+.match-lane.is-winner .player-trigger:is(:interest-source, .interest-source) {
+  color: var(--accent-hover);
 }
 
 .match-seed {
@@ -2789,28 +2681,22 @@ progress.loading-spinner.is-sm:indeterminate {
   color: var(--text-muted);
 }
 
+.winner-indicator {
+  display: inline-flex;
+  align-items: center;
+  color: var(--winner);
+  flex: none;
+}
+
 .serving-indicator {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
-  padding: 1px 6px;
-  border-radius: 999px;
-  background: var(--live-bg);
-  border: 1px solid var(--live-border);
   color: var(--live);
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  line-height: 1.25;
-  white-space: nowrap;
+  flex: none;
 }
 
 .serving-indicator-icon {
   flex: none;
-}
-
-.serving-indicator-text {
-  line-height: 1.2;
 }
 
 .match-player-sep {
@@ -2843,10 +2729,60 @@ progress.loading-spinner.is-sm:indeterminate {
   line-height: 1.3;
 }
 
-.match-vs {
+/* Aligned Tabular Game Score Columns */
+.match-lane-scores {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+
+.match-set-cell {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 36px;
+  block-size: 28px;
+  border-radius: var(--radius-sm);
+  background: var(--score-bg);
+  border: 1px solid var(--panel-border);
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+  line-height: 1;
+}
+
+.match-set-cell.is-set-won {
+  color: var(--text);
+  font-weight: 700;
+  background: var(--panel);
+  border-color: var(--panel-border-strong);
+}
+
+.match-lane.is-winner .match-set-cell.is-set-won {
+  color: var(--winner);
+  border-color: var(--accent-border);
+  background: var(--winner-bg);
+}
+
+.match-set-cell.is-set-lost {
   color: var(--text-muted);
-  font-size: var(--text-sm);
   font-weight: 500;
+}
+
+.match-set-cell.is-active-set {
+  background: var(--panel);
+  border-color: var(--live-border);
+  color: var(--text);
+  font-weight: 700;
+}
+
+.match-set-cell.is-serving-cell {
+  background: var(--live-bg);
+  border-color: var(--live-accent);
+  color: var(--live);
 }
 
 .match-schedule {
@@ -2855,89 +2791,7 @@ progress.loading-spinner.is-sm:indeterminate {
   font-variant-numeric: tabular-nums;
 }
 
-/* Broadcast Scoreboard Strip */
-.match-score {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
-.match-duration {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  margin-inline-start: 4px;
-  font-size: var(--text-sm);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  color: var(--text-muted);
-  white-space: nowrap;
-}
-
-.match-duration:first-child {
-  margin-inline-start: 0;
-}
-
-.match-duration-icon {
-  flex: none;
-}
-
-.match-set {
-  font-family: var(--font-sans);
-  font-variant-numeric: tabular-nums;
-  font-size: var(--text-body);
-  font-weight: 600;
-  color: var(--text-secondary);
-  background: var(--score-bg);
-  border: 1px solid var(--panel-border);
-  border-radius: var(--radius-sm);
-  padding: 3px 10px;
-  min-inline-size: 60px;
-  display: inline-flex;
-  justify-content: center;
-  gap: 4px;
-  align-items: center;
-  box-shadow: inset 0 1px 0 var(--panel-top-highlight);
-}
-
-.match-score.is-live .match-set {
-  border-color: var(--live-border);
-  background: var(--panel);
-  color: var(--text);
-}
-
-.match-score.is-live .match-set.is-active-set {
-  border-color: var(--live-accent);
-  font-weight: 700;
-  box-shadow:
-    0 0 0 2px var(--live-bg),
-    0 2px 6px -2px var(--shadow-ambient);
-}
-
-.set-serve-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--live);
-  flex: none;
-}
-
-.match-set .set-won {
-  color: var(--live);
-  font-weight: 700;
-}
-
-.match-set .set-loser {
-  font-weight: 600;
-  opacity: 0.7;
-}
-
-.match-set-separator {
-  color: var(--text-muted);
-  font-weight: 400;
-}
-
+/* Right Column: Semantic Status & Pin Control */
 .match-actions {
   display: flex;
   flex-direction: column;
@@ -2945,7 +2799,6 @@ progress.loading-spinner.is-sm:indeterminate {
   gap: 7px;
 }
 
-/* Semantic status indicator inside schedule rows */
 .match-status {
   display: inline-flex;
   align-items: center;
@@ -2960,14 +2813,11 @@ progress.loading-spinner.is-sm:indeterminate {
 }
 
 .match-status.tone-live {
-  background: linear-gradient(135deg var(--in-oklab), var(--live-badge-bg) 0%, #0d9488 100%);
+  background: var(--live-badge-bg);
   border-color: var(--live-badge-border);
   color: var(--live-badge-text);
   font-weight: 700;
-  padding: 4px 11px;
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.22),
-    0 3px 10px -2px var(--live-badge-shadow);
+  padding: 4px 10px;
 }
 
 .match-status.tone-live .status-live-dot {
@@ -3013,53 +2863,36 @@ progress.loading-spinner.is-sm:indeterminate {
   transition:
     background-color var(--dur-fast) var(--ease-out),
     border-color var(--dur-fast) var(--ease-out),
-    color var(--dur-fast) var(--ease-out),
-    transform var(--dur-fast) var(--ease-out),
-    box-shadow var(--dur-fast) var(--ease-out);
+    color var(--dur-fast) var(--ease-out);
 }
 
 .match-pin-btn:hover {
   color: var(--accent-text);
   border-color: var(--accent-border);
   background: var(--accent-bg);
-  transform: translateY(-1px);
-  box-shadow: 0 2px 6px -2px var(--shadow-ambient);
 }
 
 .match-pin-btn.is-pinned {
   color: var(--warn-text);
-  background: linear-gradient(135deg var(--in-oklab), var(--warn-bg) 0%, var(--panel) 100%);
+  background: var(--warn-bg);
   border-color: var(--warn-border);
 }
 
 .match-pin-btn.is-pinned:hover {
   color: var(--warn-text);
   border-color: var(--warn);
-  background: var(--warn-bg);
 }
 
 .pin-icon {
   flex: none;
 }
 
-.has-winner .match-players .winner {
-  color: var(--live);
-  font-weight: 700;
-}
-
-.has-winner .match-players .winner .match-seed {
-  color: inherit;
-}
-
-.has-winner .match-players .match-team:not(.winner) {
-  opacity: 0.7;
-}
-
+/* Container-responsive match row */
 @container (max-width: 600px) {
   .match-row {
     grid-template-columns: minmax(0, 1fr);
-    gap: 9px;
-    padding: 14px 15px;
+    gap: 10px;
+    padding: 13px 14px;
   }
 
   .match-time {
@@ -3077,11 +2910,6 @@ progress.loading-spinner.is-sm:indeterminate {
     border-bottom-color: var(--live-border);
   }
 
-  .match-live-kicker {
-    align-self: center;
-    margin-bottom: 0;
-  }
-
   .match-time-date {
     margin-top: 0;
   }
@@ -3097,6 +2925,11 @@ progress.loading-spinner.is-sm:indeterminate {
     justify-content: space-between;
     padding-top: 8px;
     border-top: 1px solid var(--panel-border);
+  }
+
+  .match-set-cell {
+    inline-size: 32px;
+    block-size: 26px;
   }
 }
 
@@ -3200,13 +3033,12 @@ progress.loading-spinner.is-sm:indeterminate {
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   box-shadow:
-    inset 0 1px 0 var(--panel-top-highlight),
     0 4px 12px var(--shadow-ambient),
-    0 18px 40px var(--shadow-popover);
+    0 16px 36px var(--shadow-popover);
 }
 
 .toast-accent {
-  background: linear-gradient(180deg var(--in-oklab), var(--warn) 0%, #f97316 100%);
+  background: var(--warn);
 }
 
 .toast-body {
@@ -3282,7 +3114,7 @@ progress.loading-spinner.is-sm:indeterminate {
   background: var(--surface-hover-strong);
 }
 
-/* Legacy scrollbar fallback for browsers without scrollbar-color */
+/* Legacy scrollbar fallback */
 @supports not (scrollbar-color: auto) {
   .court-sidebar-panel,
   .court-nav {
@@ -3339,7 +3171,7 @@ progress.loading-spinner.is-sm:indeterminate {
 
   .controls-url-toggle {
     justify-self: start;
-    min-block-size: 32px;
+    min-block-size: 34px;
     padding-inline: 8px;
     margin-inline-start: -8px;
   }
@@ -3355,9 +3187,18 @@ progress.loading-spinner.is-sm:indeterminate {
     padding: 7px 8px;
   }
 
+  .week-day-btn:last-child {
+    grid-column: span 2;
+  }
+
+  .week-day-top {
+    flex-wrap: wrap;
+    gap: 2px 5px;
+  }
+
   .schedule--with-sidebar {
     grid-template-columns: minmax(0, 1fr);
-    gap: 10px;
+    gap: 12px;
   }
 
   .court-sidebar {
@@ -3408,7 +3249,7 @@ progress.loading-spinner.is-sm:indeterminate {
     inline-size: 7px;
     block-size: 7px;
     border-radius: 50%;
-    background: var(--brand-crimson);
+    background: var(--accent);
     flex: none;
   }
 
@@ -3424,14 +3265,15 @@ progress.loading-spinner.is-sm:indeterminate {
 
   .mobile-sidebar-court {
     font-family: var(--font-display);
-    font-size: 1.05rem;
+    font-size: var(--text-heading);
     font-weight: 800;
     color: var(--text);
     white-space: nowrap;
+    line-height: 1;
   }
 
   .mobile-sidebar-meta {
-    font-size: var(--text-xs);
+    font-size: var(--text-sm);
     color: var(--text-muted);
     white-space: nowrap;
     overflow: hidden;
@@ -3443,7 +3285,7 @@ progress.loading-spinner.is-sm:indeterminate {
     position: fixed;
     inset: 0;
     z-index: 940;
-    background: rgba(0, 0, 0, 0.48);
+    background: rgba(0, 0, 0, 0.5);
     backdrop-filter: blur(2px);
   }
 
@@ -3487,9 +3329,10 @@ progress.loading-spinner.is-sm:indeterminate {
 
   .mobile-drawer-title {
     font-family: var(--font-display);
-    font-size: 1.15rem;
+    font-size: var(--text-heading);
     font-weight: 800;
     color: var(--text);
+    line-height: 1.05;
   }
 
   .mobile-drawer-close {
@@ -3502,7 +3345,7 @@ progress.loading-spinner.is-sm:indeterminate {
     border: 1px solid var(--panel-border-strong);
     background: var(--panel-subtle);
     color: var(--text);
-    font-size: 1.25rem;
+    font-size: var(--text-heading);
     line-height: 1;
     cursor: pointer;
   }
@@ -3528,14 +3371,14 @@ progress.loading-spinner.is-sm:indeterminate {
 
 @media (max-width: 560px) {
   .app {
-    padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right))
-      max(28px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
-    gap: 10px;
+    padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+      max(28px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    gap: 12px;
   }
 
   .app-header {
-    gap: 8px;
-    padding-bottom: 10px;
+    gap: 10px;
+    padding-bottom: 12px;
   }
 
   .app-header-brand {
@@ -3545,26 +3388,11 @@ progress.loading-spinner.is-sm:indeterminate {
   .brand-mark {
     inline-size: 34px;
     block-size: 34px;
-    border-radius: 8px;
-  }
-
-  .app-header h1 {
-    font-size: 1.45rem;
-  }
-
-  .app-subtitle {
-    font-size: var(--text-xs);
-    line-height: 1.35;
   }
 
   .controls {
     padding: 12px;
-    gap: 10px;
-  }
-
-  .control-help {
-    font-size: var(--text-xs);
-    line-height: 1.35;
+    gap: 12px;
   }
 
   .control-input-row {
@@ -3575,23 +3403,16 @@ progress.loading-spinner.is-sm:indeterminate {
   .control-input-row .url-input {
     flex: 1 1 auto;
     min-inline-size: 0;
-    font-size: 1rem;
-    padding: 8px 10px;
+    padding: 7px 10px;
   }
 
   .control-input-row .btn {
     flex: none;
-    padding: 8px 12px;
-  }
-
-  .tz-input,
-  .interval-select,
-  .country-select {
-    font-size: 0.9375rem;
+    padding: 7px 12px;
   }
 
   .week-day-btn {
-    padding: 6px 6px;
+    padding: 6px 7px;
   }
 
   .week-day-name {
@@ -3599,16 +3420,16 @@ progress.loading-spinner.is-sm:indeterminate {
   }
 
   .week-today-badge {
-    font-size: 0.6875rem;
+    font-size: var(--text-sm);
     gap: 3px;
   }
 
   .week-day-date {
-    font-size: 0.6875rem;
+    font-size: var(--text-sm);
   }
 
   .week-tournaments-header {
-    gap: 6px;
+    gap: 8px;
   }
 
   .week-tournaments-controls {
@@ -3626,7 +3447,7 @@ progress.loading-spinner.is-sm:indeterminate {
     max-inline-size: none;
     min-inline-size: 0;
     font-size: var(--text-sm);
-    padding: 7px 10px;
+    padding: 6px 10px;
     min-block-size: 38px;
   }
 
@@ -3644,8 +3465,8 @@ progress.loading-spinner.is-sm:indeterminate {
   }
 
   .tournament-item-btn {
-    min-block-size: 42px;
-    padding: 6px 10px;
+    min-block-size: 44px;
+    padding: 8px 11px;
   }
 
   .sidebar-refresh {
@@ -3683,24 +3504,20 @@ progress.loading-spinner.is-sm:indeterminate {
   }
 
   .content-area:not(:has(.schedule)) {
-    padding: 14px;
+    padding: 16px;
   }
 
   .schedule-header {
-    padding: 12px 13px 10px;
-  }
-
-  .schedule-title {
-    font-size: 1.35rem;
+    padding: 14px 14px 12px;
   }
 
   .court-heading-row {
-    padding: 9px 12px;
+    padding: 10px 14px;
   }
 
   .match-row {
-    padding: 11px 12px;
-    gap: 7px;
+    padding: 12px 14px;
+    gap: 8px;
   }
 
   .match-time {
@@ -3724,27 +3541,22 @@ progress.loading-spinner.is-sm:indeterminate {
     flex: 1 1 auto;
     gap: 5px;
     padding: 5px 8px;
-    font-size: var(--text-xs);
+    font-size: var(--text-sm);
   }
 }
 
 /* Player profile hovercard */
 [popover].player-hovercard {
   width: min(332px, calc(100vw - 24px));
-  padding: 18px 16px 16px;
+  padding: 16px;
   border-radius: var(--radius);
   border: 1px solid var(--panel-border-strong);
-  background:
-    linear-gradient(90deg var(--in-oklab), var(--brand-crimson) 0%, #6366f1 52%, var(--brand-teal) 100%)
-      0 0 / 100% 3px no-repeat,
-    var(--panel-elevated);
+  border-top: 3px solid var(--accent);
+  background: var(--panel-elevated);
   color: var(--text);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
   box-shadow:
-    inset 0 1px 0 var(--panel-top-highlight),
     0 4px 12px var(--shadow-ambient),
-    0 22px 48px var(--shadow-popover);
+    0 20px 44px var(--shadow-popover);
   z-index: 1100;
 }
 
@@ -3877,9 +3689,8 @@ progress.loading-spinner.is-sm:indeterminate {
   gap: 6px;
   padding: 10px 12px;
   border-radius: var(--radius-md);
-  background:
-    linear-gradient(135deg var(--in-oklab), var(--accent-bg) 0%, var(--panel-subtle) 65%);
-  border: 1px solid var(--accent-border);
+  background: var(--panel-subtle);
+  border-inline-start: 3px solid var(--accent);
 }
 
 .player-hovercard-event {
@@ -3971,13 +3782,12 @@ progress.loading-spinner.is-sm:indeterminate {
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   box-shadow:
-    inset 0 1px 0 var(--panel-top-highlight),
     0 4px 12px var(--shadow-ambient),
-    0 18px 40px var(--shadow-popover);
+    0 16px 36px var(--shadow-popover);
 }
 
 .update-banner-accent {
-  background: linear-gradient(180deg var(--in-oklab), var(--brand-crimson) 0%, var(--brand-teal) 100%);
+  background: var(--accent);
 }
 
 .update-banner-body {
@@ -4101,8 +3911,7 @@ progress.loading-spinner.is-sm:indeterminate {
 
   .week-today-badge::before,
   .court-live-dot,
-  .status-live-dot,
-  .set-serve-dot {
+  .status-live-dot {
     border: 2px solid CanvasText;
   }
 
@@ -4125,10 +3934,8 @@ progress.loading-spinner.is-sm:indeterminate {
   }
 
   .match-status,
-  .match-set,
-  .country-code-badge,
-  .serving-indicator,
-  .court-heading-live {
+  .match-set-cell,
+  .country-code-badge {
     border: 1px solid CanvasText;
   }
 
@@ -4136,11 +3943,7 @@ progress.loading-spinner.is-sm:indeterminate {
     border: 2px solid Highlight;
   }
 
-  .match-row.status-live {
-    outline: 2px solid Highlight;
-    outline-offset: -2px;
-  }
-
+  .match-row.status-live,
   .match-row.is-focused-target {
     outline: 2px solid Highlight;
     outline-offset: -2px;

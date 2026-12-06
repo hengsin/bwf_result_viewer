@@ -21,6 +21,7 @@ export function WeekDateSelector({ week, days, selectedDate, onSelectDate }: Wee
             <button
               key={day.isoDate}
               type="button"
+              title={day.isoDate}
               className={`week-day-btn${isSelected ? ' is-active' : ''}${day.isToday ? ' is-today' : ''}`}
               aria-pressed={isSelected}
               onClick={() => onSelectDate(day.isoDate)}
@@ -29,7 +30,9 @@ export function WeekDateSelector({ week, days, selectedDate, onSelectDate }: Wee
                 <span className="week-day-name">{day.weekdayShort}</span>
                 {day.isToday ? <span className="week-today-badge">Today</span> : null}
               </span>
-              <span className="week-day-date">{day.isoDate}</span>
+              <time className="week-day-date" dateTime={day.isoDate}>
+                {day.shortDateLabel}
+              </time>
             </button>
           )
         })}

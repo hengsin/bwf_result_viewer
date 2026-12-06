@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
-import type { MouseEvent, ReactNode } from 'react'
+import type { MouseEvent } from 'react'
 import type { BwfPlayer, BwfTeam, DayMatch } from '../lib/bwf'
 import {
   getInitialSystemNotificationPermission,
@@ -32,7 +32,6 @@ import {
 import type {
   ActualStartTimesMap,
   MatchStartNotification,
-  MatchTimeView,
   ServingTeam,
   ServingTeamsMap,
 } from '../lib/schedule'
@@ -129,8 +128,8 @@ function ServingIndicator() {
       <svg
         className="serving-indicator-icon"
         viewBox="0 0 16 16"
-        width="13"
-        height="13"
+        width="14"
+        height="14"
         aria-hidden="true"
         fill="none"
       >
@@ -146,10 +145,28 @@ function ServingIndicator() {
           strokeLinejoin="round"
         />
       </svg>
-      <span className="serving-indicator-text" aria-hidden="true">
-        Srv
-      </span>
       <span className="visually-hidden"> (Serving)</span>
+    </span>
+  )
+}
+
+function WinnerIndicator() {
+  return (
+    <span className="winner-indicator" title="Match winner">
+      <svg
+        viewBox="0 0 16 16"
+        width="14"
+        height="14"
+        aria-hidden="true"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.1"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path d="M3.2 8.4 6.4 11.6 12.8 4.8" />
+      </svg>
+      <span className="visually-hidden"> (Winner)</span>
     </span>
   )
 }
@@ -216,6 +233,7 @@ function TeamDisplay({
           )
         })}
         {seed ? <span className="match-seed">({seed})</span> : null}
+        {isWinner ? <WinnerIndicator /> : null}
         {isServing ? <ServingIndicator /> : null}
       </span>
     )
@@ -236,6 +254,7 @@ function TeamDisplay({
         <CountryFlag flagUrl={sharedFlagUrl} countryCode={sharedCountryCode} countryName={sharedCountryName} />
         <span className="match-team-name">{team.teamName?.trim() || 'TBD'}</span>
         {seed ? <span className="match-seed">({seed})</span> : null}
+        {isWinner ? <WinnerIndicator /> : null}
         {isServing ? <ServingIndicator /> : null}
       </span>
     )
@@ -268,6 +287,7 @@ function TeamDisplay({
         )
       })}
       {seed ? <span className="match-seed">({seed})</span> : null}
+      {isWinner ? <WinnerIndicator /> : null}
       {isServing ? <ServingIndicator /> : null}
     </span>
   )
@@ -292,64 +312,89 @@ function PinIcon({ filled }: { filled: boolean }) {
   )
 }
 
-function renderScore(match: DayMatch, view: MatchTimeView, servingTeam: ServingTeam | null): ReactNode {
+interface MatchScoreboardProps {
+  match: DayMatch
+  matchKey: string
+  servingTeam: ServingTeam | null
+  hovercardId: string
+  activeTriggerKey: string | null
+  onTriggerIntent: (target: HoveredPlayerTarget, el: HTMLAnchorElement) => void
+  onTriggerLeave: (triggerKey: string) => void
+  onTriggerFocus: (target: HoveredPlayerTarget, el: HTMLAnchorElement) => void
+  onTriggerBlur: (triggerKey: string) => void
+}
+
+function MatchScoreboard({
+  match,
+  matchKey,
+  servingTeam,
+  hovercardId,
+  activeTriggerKey,
+  onTriggerIntent,
+  onTriggerLeave,
+  onTriggerFocus,
+  onTriggerBlur,
+}: MatchScoreboardProps) {
   const score = match.score ?? []
-  const hasScore = score.length > 0
-  const hasDuration = view.durationLabel !== null && view.durationIso !== null
-  if (!hasScore && !hasDuration) {
-    return null
-  }
   const live = isMatchLive(match)
-  const durationAccessibleLabel = `Match duration: ${view.durationLongLabel ?? view.durationLabel}`
+  const finished = isMatchFinished(match)
+  const hasWinner = match.winner === 1 || match.winner === 2
+
+  const lanes: Array<{ teamIndex: 1 | 2; team: BwfTeam; seed: string | null }> = [
+    { teamIndex: 1, team: match.team1, seed: match.team1seed },
+    { teamIndex: 2, team: match.team2, seed: match.team2seed },
+  ]
+
   return (
-    <div className={`match-score${live ? ' is-live' : ''}`}>
-      {score.map((set, index) => {
-        const homePoints = set.home ?? 0
-        const awayPoints = set.away ?? 0
-        const homeWon = homePoints > awayPoints
-        const awayWon = awayPoints > homePoints
-        const homeLost = awayWon || (match.winner === 2 && homePoints === awayPoints)
-        const awayLost = homeWon || (match.winner === 1 && homePoints === awayPoints)
-        const isActiveSet = live && !isMatchFinished(match) && index === score.length - 1
-        const homeServing = isActiveSet && servingTeam === 1
-        const awayServing = isActiveSet && servingTeam === 2
-        const homeClassName = homeWon ? 'set-won' : homeLost ? 'set-loser' : undefined
-        const awayClassName = awayWon ? 'set-won' : awayLost ? 'set-loser' : undefined
+    <div className={`match-scoreboard${live ? ' is-live' : ''}${score.length > 0 ? ' has-score' : ''}`}>
+      {lanes.map(({ teamIndex, team, seed }) => {
+        const isWinner = match.winner === teamIndex
+        const isLoser = hasWinner && !isWinner
+        const isServing = servingTeam === teamIndex
         return (
-          <span key={index} className={`match-set${isActiveSet ? ' is-active-set' : ''}`}>
-            {homeServing ? <span className="set-serve-dot" aria-hidden="true" title="Team 1 serving" /> : null}
-            <span className={homeClassName}>{homePoints}</span>
-            <span className="match-set-separator">-</span>
-            <span className={awayClassName}>{awayPoints}</span>
-            {awayServing ? <span className="set-serve-dot" aria-hidden="true" title="Team 2 serving" /> : null}
-          </span>
+          <div
+            key={teamIndex}
+            className={`match-lane${isWinner ? ' is-winner' : isLoser ? ' is-loser' : ''}${isServing ? ' is-serving' : ''}`}
+          >
+            <TeamDisplay
+              matchKey={matchKey}
+              teamIndex={teamIndex}
+              eventName={match.eventName}
+              team={team}
+              seed={seed}
+              isWinner={isWinner}
+              isServing={isServing}
+              hovercardId={hovercardId}
+              activeTriggerKey={activeTriggerKey}
+              onTriggerIntent={onTriggerIntent}
+              onTriggerLeave={onTriggerLeave}
+              onTriggerFocus={onTriggerFocus}
+              onTriggerBlur={onTriggerBlur}
+            />
+
+            {score.length > 0 ? (
+              <div className="match-lane-scores" aria-label={`Team ${teamIndex} game scores`}>
+                {score.map((set, index) => {
+                  const points = teamIndex === 1 ? (set.home ?? 0) : (set.away ?? 0)
+                  const oppPoints = teamIndex === 1 ? (set.away ?? 0) : (set.home ?? 0)
+                  const wonSet = points > oppPoints
+                  const lostSet = oppPoints > points || (isLoser && points === oppPoints)
+                  const isActiveSet = live && !finished && index === score.length - 1
+                  const isServingCell = isActiveSet && isServing
+                  return (
+                    <span
+                      key={index}
+                      className={`match-set-cell${wonSet ? ' is-set-won' : lostSet ? ' is-set-lost' : ''}${isActiveSet ? ' is-active-set' : ''}${isServingCell ? ' is-serving-cell' : ''}`}
+                    >
+                      {points}
+                    </span>
+                  )
+                })}
+              </div>
+            ) : null}
+          </div>
         )
       })}
-      {hasDuration && view.durationIso ? (
-        <time
-          className="match-duration"
-          dateTime={view.durationIso}
-          title={durationAccessibleLabel}
-          aria-label={durationAccessibleLabel}
-        >
-          <svg
-            className="match-duration-icon"
-            viewBox="0 0 16 16"
-            width="13"
-            height="13"
-            aria-hidden="true"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <circle cx="8" cy="8" r="6" />
-            <path d="M8 4.75V8l2.25 1.5" />
-          </svg>
-          <span>{view.durationLabel}</span>
-        </time>
-      ) : null}
     </div>
   )
 }
@@ -1269,7 +1314,7 @@ export function ScheduleView({
                 {totalLiveCount > 0 ? (
                   <span className="summary-pill is-live">
                     <span className="court-live-dot" aria-hidden="true" />
-                    {totalLiveCount} live
+                    {totalLiveCount} in progress
                   </span>
                 ) : null}
                 <span className="summary-pill">
@@ -1316,13 +1361,13 @@ export function ScheduleView({
               <div className="court-heading-row">
                 <h3 className="court-name">
                   {court.name}
-                  {court.location ? <span className="court-location"> — {court.location}</span> : null}
+                  {court.location ? <span className="court-location"> · {court.location}</span> : null}
                 </h3>
                 <div className="court-heading-meta">
                   {court.liveCount > 0 ? (
                     <span className="court-heading-live">
                       <span className="court-live-dot" aria-hidden="true" />
-                      {court.liveCount} live
+                      {court.liveCount} in progress
                     </span>
                   ) : null}
                   <span className="court-heading-count">
@@ -1348,12 +1393,6 @@ export function ScheduleView({
                       key={view.matchKey}
                     >
                       <div className="match-time">
-                        {isLive ? (
-                          <span className="match-live-kicker" aria-hidden="true">
-                            <span className="status-live-dot" />
-                            LIVE
-                          </span>
-                        ) : null}
                         <span className="match-time-value">{view.timeLabel}</span>
                         {view.isActualStartTime ? (
                           <span
@@ -1402,6 +1441,31 @@ export function ScheduleView({
                           <span className="match-type">{match.matchTypeValue}</span>
                           {match.matchTypeNo ? <span className="match-type-no">{match.matchTypeNo}</span> : null}
                           <span className="match-round">Round {match.roundName}</span>
+                          {view.durationLabel && view.durationIso ? (
+                            <time
+                              className="match-duration"
+                              dateTime={view.durationIso}
+                              title={`Match duration: ${view.durationLongLabel ?? view.durationLabel}`}
+                              aria-label={`Match duration: ${view.durationLongLabel ?? view.durationLabel}`}
+                            >
+                              <svg
+                                className="match-duration-icon"
+                                viewBox="0 0 16 16"
+                                width="13"
+                                height="13"
+                                aria-hidden="true"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="1.5"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                              >
+                                <circle cx="8" cy="8" r="6" />
+                                <path d="M8 4.75V8l2.25 1.5" />
+                              </svg>
+                              <span>{view.durationLabel}</span>
+                            </time>
+                          ) : null}
                           {pinHint ? (
                             <span className={`match-pin-status tone-${pinHint.tone}`}>
                               Pinned · {pinHint.label}
@@ -1409,41 +1473,18 @@ export function ScheduleView({
                           ) : null}
                         </div>
 
-                        <div className="match-players">
-                          <TeamDisplay
-                            matchKey={view.matchKey}
-                            teamIndex={1}
-                            eventName={match.eventName}
-                            team={match.team1}
-                            seed={match.team1seed}
-                            isWinner={match.winner === 1}
-                            isServing={servingTeam === 1}
-                            hovercardId={hovercardId}
-                            activeTriggerKey={hoveredTarget?.triggerKey ?? null}
-                            onTriggerIntent={handleTriggerIntent}
-                            onTriggerLeave={handleTriggerLeave}
-                            onTriggerFocus={handleTriggerFocus}
-                            onTriggerBlur={handleTriggerLeave}
-                          />
-                          <span className="match-vs">vs</span>
-                          <TeamDisplay
-                            matchKey={view.matchKey}
-                            teamIndex={2}
-                            eventName={match.eventName}
-                            team={match.team2}
-                            seed={match.team2seed}
-                            isWinner={match.winner === 2}
-                            isServing={servingTeam === 2}
-                            hovercardId={hovercardId}
-                            activeTriggerKey={hoveredTarget?.triggerKey ?? null}
-                            onTriggerIntent={handleTriggerIntent}
-                            onTriggerLeave={handleTriggerLeave}
-                            onTriggerFocus={handleTriggerFocus}
-                            onTriggerBlur={handleTriggerLeave}
-                          />
-                        </div>
+                        <MatchScoreboard
+                          match={match}
+                          matchKey={view.matchKey}
+                          servingTeam={servingTeam}
+                          hovercardId={hovercardId}
+                          activeTriggerKey={hoveredTarget?.triggerKey ?? null}
+                          onTriggerIntent={handleTriggerIntent}
+                          onTriggerLeave={handleTriggerLeave}
+                          onTriggerFocus={handleTriggerFocus}
+                          onTriggerBlur={handleTriggerLeave}
+                        />
 
-                        {renderScore(match, view, servingTeam)}
                         {view.oopLabel ? <div className="match-schedule">{view.oopLabel}</div> : null}
                       </div>
 

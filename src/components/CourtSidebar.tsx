@@ -187,7 +187,7 @@ export function CourtSidebar({
         </div>
         <div className="sidebar-section sidebar-refresh">
           <div className="sidebar-section-header">
-            <span className="court-sidebar-eyebrow">Refresh</span>
+            <h3 className="sidebar-section-title">Refresh</h3>
             <span className={`countdown${autoRefresh ? ' is-active' : ''}`}>
               {autoRefresh
                 ? `Next in ${formatCountdown(secondsUntilRefresh ?? autoRefreshIntervalSec)}`
@@ -230,7 +230,7 @@ export function CourtSidebar({
           <>
             <div className="sidebar-section sidebar-filters">
           <div className="sidebar-section-header">
-            <span className="court-sidebar-eyebrow">Filters</span>
+            <h3 className="sidebar-section-title">Filters</h3>
             {hasActiveFilters ? (
               <button type="button" className="sidebar-text-btn" onClick={onResetFilters}>
                 Reset
@@ -278,7 +278,7 @@ export function CourtSidebar({
 
         <div className="sidebar-section sidebar-pinned">
           <div className="sidebar-section-header">
-            <span className="court-sidebar-eyebrow">Pinned matches</span>
+            <h3 className="sidebar-section-title">Pinned matches</h3>
             <span className="sidebar-pill">{pinnedMatches.length}</span>
           </div>
 
@@ -350,7 +350,7 @@ export function CourtSidebar({
 
               {!autoRefresh ? (
                 <div className="sidebar-autorefresh-tip">
-                  <span>Auto refresh is off — enable it to detect when the previous match finishes.</span>
+                  <span>Auto refresh is off. Enable it to detect when the previous match finishes.</span>
                   <button type="button" className="sidebar-text-btn" onClick={onEnableAutoRefresh}>
                     Enable 1m refresh
                   </button>
@@ -364,7 +364,7 @@ export function CourtSidebar({
           {activeCourt ? (
             <>
               <div className="court-sidebar-current">
-                <span className="court-sidebar-eyebrow">Viewing court</span>
+                <h3 className="sidebar-section-title">Viewing court</h3>
                 <strong className="court-sidebar-active-name">{activeCourt.name}</strong>
                 <span className="court-sidebar-active-meta">{activeCourtMeta}</span>
               </div>

@@ -175,13 +175,13 @@ export function PlayerHovercard({
                   <div className="player-hovercard-ranks-row">
                     {profile.currentRank !== null ? (
                       <div className="player-hovercard-rank-box">
-                        <span className="player-hovercard-stat-label">World Rank</span>
+                        <span className="player-hovercard-stat-label">World rank</span>
                         <span className="player-hovercard-rank-value">#{profile.currentRank}</span>
                       </div>
                     ) : null}
                     {profile.highestRank !== null ? (
                       <div className="player-hovercard-rank-box">
-                        <span className="player-hovercard-stat-label">Career High</span>
+                        <span className="player-hovercard-stat-label">Career high</span>
                         <span className="player-hovercard-rank-value">
                           #{profile.highestRank}
                           {highestDateLabel ? (
@@ -228,7 +228,7 @@ export function PlayerHovercard({
                   ) : null}
                   {profile.prizeMoney ? (
                     <div className="player-hovercard-stat">
-                      <dt>Prize Money</dt>
+                      <dt>Prize money</dt>
                       <dd>${profile.prizeMoney}</dd>
                     </div>
                   ) : null}

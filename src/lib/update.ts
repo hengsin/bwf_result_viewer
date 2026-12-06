@@ -28,7 +28,7 @@ export function getAppVersion(): string {
   if (typeof window !== 'undefined' && typeof window.__BWF_APP_VERSION__ === 'string' && window.__BWF_APP_VERSION__) {
     return window.__BWF_APP_VERSION__
   }
-  return typeof __APP_VERSION__ === 'string' && __APP_VERSION__ ? __APP_VERSION__ : '1.0.8'
+  return typeof __APP_VERSION__ === 'string' && __APP_VERSION__ ? __APP_VERSION__ : '1.0.9'
 }
 
 /**
