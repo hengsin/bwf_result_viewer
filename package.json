@@ -20,6 +20,7 @@
     "build:android:apk": "node scripts/build-android.mjs --apk",
     "build:android:release": "node scripts/build-android.mjs --release-apk",
     "android:open": "npx cap open android",
+    "icons": "node scripts/generate-icons.mjs && node scripts/generate-android-icons.mjs",
     "icons:android": "node scripts/generate-android-icons.mjs",
     "lint": "oxlint",
     "preview": "node scripts/run-vite.mjs preview"

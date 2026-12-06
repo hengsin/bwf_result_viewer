@@ -798,22 +798,14 @@ export default function App() {
         <div className="app-header-main">
           <div className="app-header-brand">
             <span className="brand-mark" aria-hidden="true">
-              <svg viewBox="0 0 32 32" width="22" height="22" fill="none">
-                <path d="M5 27.5h22" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" opacity="0.48" />
-                <path
-                  d="M16 24c-2.6 0-4.6-1.7-4.6-4 0-.9.3-1.8.9-2.4h7.4c.6.6.9 1.5.9 2.4 0 2.3-2 4-4.6 4Z"
-                  fill="currentColor"
-                />
-                <path d="M11.6 17.6h8.8" stroke="var(--brand-collar)" strokeWidth="2.4" strokeLinecap="round" />
-                <path
-                  d="M12.3 16.5 7.4 7.8l5.3 1.7L16 6.2l3.3 3.3 5.3-1.7-4.9 8.7"
-                  stroke="currentColor"
-                  strokeWidth="1.9"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-                <path d="M16 6.4v10.1" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" opacity="0.55" />
-              </svg>
+              <img
+                className="brand-mark-icon"
+                src={`${import.meta.env.BASE_URL}favicon.svg`}
+                alt=""
+                width={38}
+                height={38}
+                decoding="async"
+              />
             </span>
             <div className="app-header-copy">
               <h1>BWF Match Schedule</h1>

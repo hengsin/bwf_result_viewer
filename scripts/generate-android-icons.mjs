@@ -14,11 +14,15 @@ const __dirname = dirname(fileURLToPath(import.meta.url))
 const rootDir = resolve(__dirname, '..')
 const resDir = resolve(rootDir, 'android/app/src/main/res')
 const svgSource = await readFile(resolve(rootDir, 'public/favicon.svg'), 'utf8')
-const backgroundColor = '#090b12'
+const backgroundColor = '#0b100e'
+const iconColor = '#0a6c4e'
 
 // The favicon draws its own rounded-rect background; adaptive icons use a solid
 // background colour instead, so the glyph is rendered without that rect.
 const glyph = svgSource.replace(/<rect width="48" height="48"[^>]*\/>/, '')
+if (glyph === svgSource) {
+  throw new Error('Expected outer 48x48 background <rect> in public/favicon.svg was not found.')
+}
 
 const densityScale = { mdpi: 1, hdpi: 1.5, xhdpi: 2, xxhdpi: 3, xxxhdpi: 4 }
 
@@ -31,11 +35,14 @@ const renderPng = async (page, { out, width, height, body }) => {
   await mkdir(dirname(out), { recursive: true })
   await page.setViewport({ width, height, deviceScaleFactor: 1 })
   await page.setContent(
-    `<!doctype html><html><body style="margin:0;padding:0;width:${width}px;height:${height}px;overflow:hidden;">${body}</body></html>`,
+    `<!doctype html><html><body style="margin:0;padding:0;background:transparent;width:${width}px;height:${height}px;overflow:hidden;">${body}</body></html>`,
   )
   await page.screenshot({ path: out, omitBackground: true })
   return out
 }
+
+const fullIconMarkup = (size) =>
+  svgSource.replace('<svg ', `<svg width="${size}" height="${size}" `)
 
 const glyphMarkup = (size) =>
   glyph.replace('<svg ', `<svg width="${size}" height="${size}" `)
@@ -43,11 +50,14 @@ const glyphMarkup = (size) =>
 const centeredGlyph = (canvas, size) =>
   `<div style="width:${canvas}px;height:${canvas}px;display:flex;align-items:center;justify-content:center;">${glyphMarkup(size)}</div>`
 
+const roundIconMarkup = (size) =>
+  `<div style="width:${size}px;height:${size}px;border-radius:50%;background:${iconColor};overflow:hidden;display:flex;align-items:center;justify-content:center;">${glyphMarkup(size)}</div>`
+
 const chromiumPath = process.env.CHROMIUM_PATH ?? '/usr/sbin/chromium-browser'
 const browser = await puppeteer.launch({
   executablePath: chromiumPath,
   headless: true,
-  args: ['--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage'],
+  args: ['--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage', '--disable-crash-reporter'],
 })
 
 let generated = 0
@@ -60,15 +70,21 @@ try {
     const adaptive = Math.round(108 * scale)
     const foregroundGlyph = Math.round(72 * scale)
 
-    for (const name of ['ic_launcher.png', 'ic_launcher_round.png']) {
-      await renderPng(page, {
-        out: resolve(resDir, `mipmap-${density}/${name}`),
-        width: legacy,
-        height: legacy,
-        body: glyphMarkup(legacy),
-      })
-      generated += 1
-    }
+    await renderPng(page, {
+      out: resolve(resDir, `mipmap-${density}/ic_launcher.png`),
+      width: legacy,
+      height: legacy,
+      body: fullIconMarkup(legacy),
+    })
+    generated += 1
+
+    await renderPng(page, {
+      out: resolve(resDir, `mipmap-${density}/ic_launcher_round.png`),
+      width: legacy,
+      height: legacy,
+      body: roundIconMarkup(legacy),
+    })
+    generated += 1
 
     await renderPng(page, {
       out: resolve(resDir, `mipmap-${density}/ic_launcher_foreground.png`),
@@ -98,7 +114,7 @@ try {
       out: splashPath,
       width: size.width,
       height: size.height,
-      body: `<div style="width:${size.width}px;height:${size.height}px;background:${backgroundColor};display:flex;align-items:center;justify-content:center;">${glyphMarkup(glyphSize)}</div>`,
+      body: `<div style="width:${size.width}px;height:${size.height}px;background:${backgroundColor};display:flex;align-items:center;justify-content:center;">${fullIconMarkup(glyphSize)}</div>`,
     })
     generated += 1
   }

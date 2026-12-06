@@ -657,9 +657,16 @@ body {
   block-size: 38px;
   flex: none;
   border-radius: var(--radius-md);
-  background: var(--brand-surface);
-  color: var(--brand-ink);
-  border: 1px solid var(--accent-border);
+  overflow: hidden;
+  background: #0a6c4e;
+  border: 0;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14);
+}
+
+.brand-mark-icon {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
 }
 
 .app-header h1 {
