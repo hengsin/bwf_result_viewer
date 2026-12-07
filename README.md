@@ -105,3 +105,7 @@ A headless-Chrome (`puppeteer-core`) smoke script is available (expects the app 
 ```bash
 node scripts/smoke.cjs
 ```
+
+## Disclaimer
+
+This is an independent, unofficial fan project and is not affiliated with, endorsed, or sponsored by the Badminton World Federation (BWF).
