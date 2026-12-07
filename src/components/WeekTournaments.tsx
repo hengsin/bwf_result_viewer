@@ -1,6 +1,7 @@
 import { useId, useState } from 'react'
 import type { CalendarTournament } from '../lib/bwf'
-import type { IsoWeekOption } from '../lib/time'
+import { useI18n } from '../lib/i18n'
+import { formatCalendarDateRange, type IsoWeekOption } from '../lib/time'
 
 interface WeekTournamentsProps {
   selectedWeek: IsoWeekOption
@@ -29,29 +30,30 @@ export function WeekTournaments({
   onSelectTournament,
   onRetryLoad,
 }: WeekTournamentsProps) {
+  const { intlLocale, t } = useI18n()
   const [expanded, setExpanded] = useState(true)
   const panelId = useId()
   const selectId = useId()
-  const weekName = `week ${selectedWeek.week}, ${selectedWeek.weekYear}`
+  const weekName = t('weekTmt.weekName', { week: selectedWeek.week, year: selectedWeek.weekYear })
 
   return (
     <div className="control-row week-tournaments">
       <div className="week-tournaments-header">
         <div className="week-tournaments-title-group">
           <h2 className="control-label week-tournaments-heading">
-            Week {selectedWeek.week} tournaments
+            {t('weekTmt.heading', { week: selectedWeek.week })}
           </h2>
           <span className="week-tournaments-range">{selectedWeek.rangeLabel}</span>
           {!loading && !error ? (
             <span className="week-tournaments-count">
-              {tournaments.length} {tournaments.length === 1 ? 'event' : 'events'}
+              {t(tournaments.length === 1 ? 'weekTmt.eventOne' : 'weekTmt.eventMany', { count: tournaments.length })}
             </span>
           ) : null}
         </div>
 
         <div className="week-tournaments-controls">
           <label className="week-select-label" htmlFor={selectId}>
-            Week
+            {t('weekTmt.weekLabel')}
           </label>
           <select
             id={selectId}
@@ -73,7 +75,7 @@ export function WeekTournaments({
             aria-controls={panelId}
             onClick={() => setExpanded((current) => !current)}
           >
-            {expanded ? 'Hide list' : 'Show list'}
+            {expanded ? t('weekTmt.hideList') : t('weekTmt.showList')}
           </button>
         </div>
       </div>
@@ -81,16 +83,16 @@ export function WeekTournaments({
       <div id={panelId} className="week-tournaments-body" hidden={!expanded}>
         {loading ? (
           <div className="week-tournaments-status">
-            <progress aria-label={`Loading ${weekName} tournaments`} className="loading-spinner" />
-            <span>Loading {weekName} tournaments…</span>
+            <progress aria-label={t('weekTmt.loading', { weekName })} className="loading-spinner" />
+            <span>{t('weekTmt.loading', { weekName })}</span>
           </div>
         ) : null}
 
         {!loading && error ? (
           <div className="week-tournaments-error" role="alert">
-            <span>Could not load the {selectedWeek.weekYear} calendar: {error}</span>
+            <span>{t('weekTmt.loadError', { year: selectedWeek.weekYear, error })}</span>
             <button type="button" className="btn btn-secondary week-retry-btn" onClick={onRetryLoad}>
-              Retry
+              {t('weekTmt.retry')}
             </button>
           </div>
         ) : null}
@@ -103,7 +105,7 @@ export function WeekTournaments({
 
         {!loading && !error && tournaments.length === 0 ? (
           <div className="week-tournaments-empty">
-            No tournaments listed for {weekName}.
+            {t('weekTmt.empty', { weekName })}
           </div>
         ) : null}
 
@@ -113,8 +115,10 @@ export function WeekTournaments({
               const isSelected = activeTournamentId === tournament.id
               const isResolving = resolvingId === tournament.id
               const location = [tournament.city, tournament.countryCode].filter(Boolean).join(', ')
+              const localizedDateLabel =
+                formatCalendarDateRange(tournament.startDate, tournament.endDate, intlLocale) || tournament.dateLabel
               const metaParts = [
-                tournament.dateLabel,
+                localizedDateLabel,
                 location,
                 tournament.category,
               ].filter(Boolean)
@@ -140,7 +144,7 @@ export function WeekTournaments({
                       <span className="tournament-item-name">{tournament.name}</span>
                       {isResolving ? (
                         <progress
-                          aria-label={`Opening ${tournament.name}`}
+                          aria-label={t('weekTmt.opening', { name: tournament.name })}
                           className="loading-spinner is-sm"
                         />
                       ) : null}

@@ -690,6 +690,69 @@ body {
 
 .app-header-actions {
   flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* Header Language Selector */
+.language-selector {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 38px;
+  background: var(--panel-subtle);
+  border: 1px solid var(--panel-border-strong);
+  border-radius: var(--radius-md);
+  color: var(--text-muted);
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
+}
+
+.language-selector:hover {
+  color: var(--text);
+  border-color: var(--input-border);
+}
+
+.language-selector:focus-within {
+  border-color: var(--focus-ring);
+  box-shadow: 0 0 0 3px var(--focus-halo);
+  color: var(--text);
+}
+
+.language-selector-icon {
+  position: absolute;
+  inset-inline-start: 10px;
+  pointer-events: none;
+  flex: none;
+  color: currentColor;
+}
+
+.language-select {
+  appearance: auto;
+  min-block-size: 36px;
+  padding: 5px 10px 5px 30px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: 1.25;
+  cursor: pointer;
+}
+
+.language-select:focus {
+  outline: none;
+}
+
+.language-select option {
+  background: var(--panel);
+  color: var(--text);
 }
 
 /* Segmented Theme Selector */
@@ -3177,6 +3240,7 @@ progress.loading-spinner.is-sm:indeterminate {
 
   .app-header-actions {
     inline-size: 100%;
+    justify-content: flex-start;
   }
 }
 

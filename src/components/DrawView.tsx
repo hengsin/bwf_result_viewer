@@ -11,6 +11,7 @@ import {
   type TournamentDrawEvent,
   type TournamentDrawFetchResult,
 } from '../lib/draw'
+import { translatePlaceholderTeamName, useI18n } from '../lib/i18n'
 import { fetchPlayerProfile, getPlayerProfileUrl } from '../lib/playerProfile'
 import { buildCountryOptions, playerDisplayName, toSafeFlagUrl } from '../lib/schedule'
 import { formatCalendarDateRange, getBrowserTimeZone } from '../lib/time'
@@ -87,6 +88,7 @@ function DrawTeamLane({
   onTriggerFocus,
   onTriggerBlur,
 }: DrawTeamLaneProps) {
+  const { locale, t } = useI18n()
   const players = team?.players ?? []
   const teamFlagUrl = toSafeFlagUrl(team?.countryFlagUrl)
   const teamCountryCode = team?.countryCode?.trim() || null
@@ -140,7 +142,7 @@ function DrawTeamLane({
               {teamFlagUrl || teamCountryCode ? (
                 <CountryFlag flagUrl={teamFlagUrl} countryCode={teamCountryCode} />
               ) : null}
-              <span className="draw-player-name">{team?.teamName?.trim() || 'TBD'}</span>
+              <span className="draw-player-name">{translatePlaceholderTeamName(locale, team?.teamName)}</span>
             </span>
           )}
         </div>
@@ -148,7 +150,7 @@ function DrawTeamLane({
         <span className="draw-lane-badges">
           {seed ? <span className="draw-seed">[{seed}]</span> : null}
           {isWinner ? (
-            <span className="draw-winner-check" title="Match winner" aria-label="Winner">
+            <span className="draw-winner-check" title={t('schedule.winnerTitle')} aria-label={t('draw.winnerFallback')}>
               <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" fill="none">
                 <path
                   d="M3.25 8.5 6.5 11.75 12.75 4.5"
@@ -164,7 +166,7 @@ function DrawTeamLane({
       </div>
 
       {scores.length > 0 ? (
-        <div className="draw-lane-scores" aria-label={`Team ${teamIndex} game scores`}>
+        <div className="draw-lane-scores" aria-label={t('schedule.teamScoresAria', { team: teamIndex })}>
           {scores.map((cell, idx) => (
             <span
               key={idx}
@@ -202,6 +204,7 @@ function DrawMatchCard({
   onTriggerFocus,
   onTriggerBlur,
 }: DrawMatchCardProps) {
+  const { t } = useI18n()
   const { match } = node
   const sets = Array.isArray(match.score)
     ? match.score.filter((s) => s.home !== null && s.home !== undefined && s.away !== null && s.away !== undefined)
@@ -257,21 +260,21 @@ function DrawMatchCard({
       <div className="draw-card-head">
         <span className="draw-card-meta">
           {node.isBye ? (
-            <span className="draw-card-bye">Bye</span>
+            <span className="draw-card-bye">{t('draw.bye')}</span>
           ) : node.isLive ? (
             <span className="draw-card-live">
               <span className="status-live-dot" aria-hidden="true" />
-              Live
+              {t('draw.live')}
             </span>
           ) : scoreNote ? (
             <span className="draw-card-note">{scoreNote}</span>
           ) : node.isFinished ? (
             <span className="draw-card-done">
-              {node.localDateShortLabel || 'Finished'}
+              {node.localDateShortLabel || t('status.finished')}
             </span>
           ) : (
             <span className="draw-card-schedule">
-              {metaParts.join(' · ') || 'Not scheduled'}
+              {metaParts.join(' · ') || t('draw.notScheduled')}
             </span>
           )}
         </span>
@@ -280,7 +283,7 @@ function DrawMatchCard({
           <time
             className="draw-card-duration"
             dateTime={node.durationIso}
-            title={`Match duration: ${node.durationLongLabel ?? node.durationLabel}`}
+            title={t('schedule.matchDurationAria', { duration: node.durationLongLabel ?? node.durationLabel })}
           >
             {node.durationLabel}
           </time>
@@ -341,6 +344,7 @@ export function DrawView({
   onRefresh,
   onSwitchView,
 }: DrawViewProps) {
+  const { locale, intlLocale, t } = useI18n()
   const [selectedEventKey, setSelectedEventKey] = useState<string>('')
   const [halfFilter, setHalfFilter] = useState<DrawHalfFilter>('all')
   const [zoomPercent, setZoomPercent] = useState<number>(100)
@@ -449,9 +453,9 @@ export function DrawView({
   const draws = useMemo(
     () =>
       drawResult
-        ? buildTournamentDrawsFromResult(drawResult, tournament.code, sourceTimeZone)
-        : buildTournamentDraws(allMatches, tournament.code, sourceTimeZone),
-    [drawResult, allMatches, tournament.code, sourceTimeZone],
+        ? buildTournamentDrawsFromResult(drawResult, tournament.code, sourceTimeZone, locale)
+        : buildTournamentDraws(allMatches, tournament.code, sourceTimeZone, locale),
+    [drawResult, allMatches, tournament.code, sourceTimeZone, locale],
   )
 
   const countries = useMemo(() => buildCountryOptions(allMatches), [allMatches])
@@ -493,7 +497,7 @@ export function DrawView({
   const venue = [tournament.venue_name, tournament.venue_address1].filter(Boolean).join(', ')
   const startIso = tournament.start_date?.slice(0, 10) ?? ''
   const endIso = tournament.end_date?.slice(0, 10) || startIso
-  const dateRangeLabel = formatCalendarDateRange(startIso, endIso) || tournament.date || ''
+  const dateRangeLabel = formatCalendarDateRange(startIso, endIso, intlLocale) || tournament.date || ''
   const localTz = getBrowserTimeZone()
 
   const hasFilters = Boolean(selectedCountry || searchQuery.trim())
@@ -613,9 +617,9 @@ export function DrawView({
 
   const halfSuffixLabel =
     effectiveHalfFilter === 'top'
-      ? ' (Top half)'
+      ? t('draw.halfTopSuffix')
       : effectiveHalfFilter === 'bottom'
-        ? ' (Bottom half)'
+        ? t('draw.halfBottomSuffix')
         : ''
 
   return (
@@ -625,7 +629,9 @@ export function DrawView({
           <div className="draw-header-title">
             <h2>{tournament.name}</h2>
             {venue ? <p className="schedule-venue">{venue}</p> : null}
-            {dateRangeLabel ? <p className="schedule-date">{dateRangeLabel} · Tournament Draw</p> : null}
+            {dateRangeLabel ? (
+              <p className="schedule-date">{t('draw.subtitle', { range: dateRangeLabel })}</p>
+            ) : null}
           </div>
 
           <div className="draw-header-actions">
@@ -636,7 +642,7 @@ export function DrawView({
               onClick={onRefresh}
               disabled={loading}
             >
-              {loading ? 'Refreshing…' : 'Refresh'}
+              {loading ? t('app.refreshing') : t('app.refresh')}
             </button>
           </div>
         </div>
@@ -646,60 +652,63 @@ export function DrawView({
             {totalLiveCount > 0 ? (
               <span className="summary-pill is-live">
                 <span className="court-live-dot" aria-hidden="true" />
-                {totalLiveCount} live
+                {t('draw.liveCount', { count: totalLiveCount })}
               </span>
             ) : null}
             {draws.length > 0 ? (
               <>
                 <span className="summary-pill">
-                  {draws.length} {draws.length === 1 ? 'draw' : 'draws'}
+                  {t(draws.length === 1 ? 'draw.drawOne' : 'draw.drawMany', { count: draws.length })}
                 </span>
                 <span className="summary-pill">
-                  {totalMatchCount} {totalMatchCount === 1 ? 'match' : 'matches'}
+                  {t(totalMatchCount === 1 ? 'schedule.matchOne' : 'schedule.matchMany', {
+                    count: totalMatchCount,
+                  })}
                 </span>
               </>
             ) : null}
             {daysQueriedCount > 0 ? (
               <span className="summary-pill">
-                {daysWithMatches} of {daysQueriedCount} {daysQueriedCount === 1 ? 'day' : 'days'} scheduled
+                {t(daysQueriedCount === 1 ? 'draw.daysScheduledOne' : 'draw.daysScheduledMany', {
+                  withMatches: daysWithMatches,
+                  total: daysQueriedCount,
+                })}
               </span>
             ) : null}
           </div>
 
           <p className="draw-timezone-inline">
-            Times shown in <strong>{localTz}</strong> (from {sourceTimeZone})
+            {t('draw.timezoneBefore')} <strong>{localTz}</strong> {t('draw.timezoneFrom', { tz: sourceTimeZone })}
           </p>
         </div>
       </header>
 
       {loading && draws.length === 0 ? (
         <div className="status-box draw-loading-box">
-          <progress aria-label="Loading tournament draw" className="loading-spinner" />
-          <span>Loading tournament draw…</span>
+          <progress aria-label={t('app.loadingDraw')} className="loading-spinner" />
+          <span>{t('app.loadingDraw')}</span>
         </div>
       ) : error && draws.length === 0 ? (
         <div className="status-box empty-state-box error-box" role="alert">
-          <p>Could not load tournament draw: {error}</p>
+          <p>{t('draw.loadError', { error })}</p>
           <div className="draw-empty-actions">
             <button type="button" className="btn btn-secondary" onClick={onRefresh}>
-              Retry
+              {t('weekTmt.retry')}
             </button>
           </div>
         </div>
       ) : draws.length === 0 ? (
         <div className="status-box empty-state-box">
-          <p>
-            No tournament draws are published by BWF for {tournament.name} yet.
-          </p>
+          <p>{t('draw.empty', { name: tournament.name })}</p>
           <div className="draw-empty-actions">
             <button type="button" className="btn btn-secondary" onClick={onRefresh} disabled={loading}>
-              Refresh draw
+              {t('draw.refreshDraw')}
             </button>
           </div>
         </div>
       ) : activeEvent ? (
         <div className="draw-workspace">
-          <div className="draw-event-tabs" role="tablist" aria-label="Tournament draws">
+          <div className="draw-event-tabs" role="tablist" aria-label={t('draw.tabsAria')}>
             {draws.map((event) => {
               const isSelected = event.key === activeEvent.key
               return (
@@ -724,14 +733,17 @@ export function DrawView({
               <div className="draw-toolbar-title-group">
                 <h3 className="draw-event-heading">{activeEvent.drawName}</h3>
                 <span className="draw-event-progress">
-                  {activeEvent.completedMatches}/{activeEvent.totalMatches} completed
+                  {t('draw.completedProgress', {
+                    completed: activeEvent.completedMatches,
+                    total: activeEvent.totalMatches,
+                  })}
                 </span>
               </div>
 
               <div className="draw-toolbar-controls">
                 <div className="draw-search-wrap">
                   <label className="visually-hidden" htmlFor={searchInputId}>
-                    Search player or pair
+                    {t('draw.searchLabel')}
                   </label>
                   <input
                     id={searchInputId}
@@ -739,14 +751,14 @@ export function DrawView({
                     className="draw-search-input"
                     value={searchQuery}
                     onChange={(event) => setSearchQuery(event.target.value)}
-                    placeholder="Find player…"
+                    placeholder={t('draw.searchPlaceholder')}
                   />
                 </div>
 
                 {countries.length > 0 ? (
                   <div className="draw-country-wrap">
                     <label className="visually-hidden" htmlFor={countrySelectId}>
-                      Filter by country
+                      {t('draw.filterCountryAria')}
                     </label>
                     <select
                       id={countrySelectId}
@@ -754,7 +766,7 @@ export function DrawView({
                       value={selectedCountry}
                       onChange={(event) => onSelectedCountryChange(event.target.value)}
                     >
-                      <option value="">All countries</option>
+                      <option value="">{t('draw.allCountries')}</option>
                       {countries.map((option) => (
                         <option key={option.code} value={option.code}>
                           {option.name} ({option.code})
@@ -765,14 +777,14 @@ export function DrawView({
                 ) : null}
 
                 {canSplitHalves ? (
-                  <div className="draw-half-switch" role="group" aria-label="Draw half">
+                  <div className="draw-half-switch" role="group" aria-label={t('draw.halfGroupAria')}>
                     <button
                       type="button"
                       className={`draw-half-btn${effectiveHalfFilter === 'all' ? ' is-active' : ''}`}
                       aria-pressed={effectiveHalfFilter === 'all'}
                       onClick={() => setHalfFilter('all')}
                     >
-                      Full
+                      {t('draw.halfFull')}
                     </button>
                     <button
                       type="button"
@@ -780,7 +792,7 @@ export function DrawView({
                       aria-pressed={effectiveHalfFilter === 'top'}
                       onClick={() => setHalfFilter('top')}
                     >
-                      Top half
+                      {t('draw.halfTop')}
                     </button>
                     <button
                       type="button"
@@ -788,16 +800,16 @@ export function DrawView({
                       aria-pressed={effectiveHalfFilter === 'bottom'}
                       onClick={() => setHalfFilter('bottom')}
                     >
-                      Bottom half
+                      {t('draw.halfBottom')}
                     </button>
                   </div>
                 ) : null}
 
-                <div className="draw-zoom-group" role="group" aria-label="Bracket zoom">
+                <div className="draw-zoom-group" role="group" aria-label={t('draw.zoomGroupAria')}>
                   <button
                     type="button"
                     className="draw-zoom-btn"
-                    aria-label="Zoom out bracket"
+                    aria-label={t('draw.zoomOut')}
                     onClick={handleZoomOut}
                     disabled={zoomPercent <= BRACKET_ZOOM_MIN}
                   >
@@ -806,7 +818,7 @@ export function DrawView({
                   <button
                     type="button"
                     className="draw-zoom-btn draw-zoom-reset"
-                    aria-label={`Reset bracket zoom (currently ${zoomPercent}%)`}
+                    aria-label={t('draw.zoomReset', { percent: zoomPercent })}
                     onClick={handleZoomReset}
                     disabled={zoomPercent === 100}
                   >
@@ -815,7 +827,7 @@ export function DrawView({
                   <button
                     type="button"
                     className="draw-zoom-btn"
-                    aria-label="Zoom in bracket"
+                    aria-label={t('draw.zoomIn')}
                     onClick={handleZoomIn}
                     disabled={zoomPercent >= BRACKET_ZOOM_MAX}
                   >
@@ -828,10 +840,11 @@ export function DrawView({
             {hasFilters ? (
               <div className="draw-filter-status">
                 <span>
-                  {activeEventFilterStats.matchedCount}{' '}
-                  {activeEventFilterStats.matchedCount === 1 ? 'matching match' : 'matching matches'} in{' '}
-                  {activeEvent.shortLabel}
-                  {halfSuffixLabel}
+                  {t(activeEventFilterStats.matchedCount === 1 ? 'draw.matchingOne' : 'draw.matchingMany', {
+                    count: activeEventFilterStats.matchedCount,
+                    event: activeEvent.shortLabel,
+                    half: halfSuffixLabel,
+                  })}
                 </span>
                 <button
                   type="button"
@@ -841,7 +854,7 @@ export function DrawView({
                     onSelectedCountryChange('')
                   }}
                 >
-                  Clear filters
+                  {t('schedule.clearFilters')}
                 </button>
               </div>
             ) : null}
@@ -862,7 +875,7 @@ export function DrawView({
                   >
                     <path d="M4.5 2.5h7v3.75a3.5 3.5 0 1 1-7 0V2.5ZM4.5 4H2.5a1.5 1.5 0 0 0 1.5 2.5h.5M11.5 4h2A1.5 1.5 0 0 1 12 6.5h-.5M8 9.75v3M5.5 13.25h5" />
                   </svg>
-                  Champion
+                  {t('draw.champion')}
                 </span>
                 <span className="draw-champion-team">
                   {activeEvent.champion.team.countryFlagUrl || activeEvent.champion.team.countryCode ? (
@@ -874,7 +887,7 @@ export function DrawView({
                   <strong>
                     {activeEvent.champion.team.players.length > 0
                       ? activeEvent.champion.team.players.map((p) => playerDisplayName(p)).join(' / ')
-                      : activeEvent.champion.team.teamName || 'Winner'}
+                      : activeEvent.champion.team.teamName || t('draw.winnerFallback')}
                   </strong>
                   {activeEvent.champion.seed ? (
                     <span className="draw-seed">[{activeEvent.champion.seed}]</span>
@@ -892,7 +905,7 @@ export function DrawView({
             ) : null}
 
             {visibleRounds.length > 1 ? (
-              <nav className="draw-round-jump" aria-label="Jump to round">
+              <nav className="draw-round-jump" aria-label={t('draw.jumpToRoundAria')}>
                 {visibleRounds.map((round) => (
                   <button
                     key={round.id}

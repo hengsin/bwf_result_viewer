@@ -1,3 +1,4 @@
+import { translate, type AppLocale } from './i18n'
 import { getWebViewFetch, isNativeApp, usesDirectBwfHosts } from './platform'
 import { formatCalendarDateRange, getIsoWeekInfo, getTimeZoneOffsetMs, isValidIsoDate } from './time'
 
@@ -736,40 +737,40 @@ export type BwfUrlValidationResult =
   | { valid: false; error: string }
 
 /** Validates that `rawUrl` is an HTTP(S) URL ending with a valid `YYYY-MM-DD` date. */
-export function validateBwfUrl(rawUrl: string): BwfUrlValidationResult {
+export function validateBwfUrl(rawUrl: string, locale: AppLocale = 'en'): BwfUrlValidationResult {
   const trimmed = rawUrl.trim()
   if (!trimmed) {
     return {
       valid: false,
-      error: 'Please enter a BWF match schedule page URL ending with a date in YYYY-MM-DD format.',
+      error: translate(locale, 'app.urlErrorEmpty'),
     }
   }
   const schemeMatch = EXPLICIT_SCHEME_PATTERN.exec(trimmed)
   if (schemeMatch && !/^https?$/i.test(schemeMatch[1])) {
     return {
       valid: false,
-      error: 'Please enter an HTTP or HTTPS URL ending with a YYYY-MM-DD date.',
+      error: translate(locale, 'app.urlErrorScheme'),
     }
   }
   const parsed = parseHttpUrl(trimmed)
   if (!parsed) {
     return {
       valid: false,
-      error: 'Please enter a valid URL ending with a YYYY-MM-DD date (for example .../results/2026-11-25).',
+      error: translate(locale, 'app.urlErrorInvalid'),
     }
   }
   const match = TRAILING_ISO_DATE_PATTERN.exec(trimmed)
   if (!match) {
     return {
       valid: false,
-      error: 'The input URL must end with a date in YYYY-MM-DD format (for example .../results/2026-11-25), or pick a day below.',
+      error: translate(locale, 'app.urlErrorMissingDate'),
     }
   }
   const date = match[1]
   if (!isValidIsoDate(date)) {
     return {
       valid: false,
-      error: `The trailing date "${date}" is not a valid calendar date (YYYY-MM-DD).`,
+      error: translate(locale, 'app.urlErrorInvalidDate', { date }),
     }
   }
   return { valid: true, normalizedUrl: trimmed, date }

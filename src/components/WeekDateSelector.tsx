@@ -1,3 +1,4 @@
+import { useI18n } from '../lib/i18n'
 import type { IsoWeekOption, WeekDayOption } from '../lib/time'
 
 interface WeekDateSelectorProps {
@@ -8,9 +9,10 @@ interface WeekDateSelectorProps {
 }
 
 export function WeekDateSelector({ week, days, selectedDate, onSelectDate }: WeekDateSelectorProps) {
+  const { t } = useI18n()
   const groupAriaLabel = week.isCurrent
-    ? 'Select a date from the current week'
-    : `Select a date from week ${week.week}, ${week.weekYear}`
+    ? t('weekDate.selectCurrentWeek')
+    : t('weekDate.selectWeek', { week: week.week, year: week.weekYear })
 
   return (
     <div className="control-row week-selector">
@@ -28,7 +30,7 @@ export function WeekDateSelector({ week, days, selectedDate, onSelectDate }: Wee
             >
               <span className="week-day-top">
                 <span className="week-day-name">{day.weekdayShort}</span>
-                {day.isToday ? <span className="week-today-badge">Today</span> : null}
+                {day.isToday ? <span className="week-today-badge">{t('weekDate.today')}</span> : null}
               </span>
               <time className="week-day-date" dateTime={day.isoDate}>
                 {day.shortDateLabel}

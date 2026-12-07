@@ -11,6 +11,14 @@ import {
   type DayMatch,
 } from './bwf'
 import {
+  getIntlLocale,
+  translate,
+  translateDrawEventName,
+  translateDrawTabLabel,
+  translateRoundName,
+  type AppLocale,
+} from './i18n'
+import {
   extractMatchCountryCodes,
   getMatchKey,
   getMatchStatusTone,
@@ -755,22 +763,24 @@ function buildDrawMatchNode(
   tournamentCode: string,
   sourceTimeZone: string,
   localTimeZone: string,
-  options?: { uniqueSlotKey?: string; isBye?: boolean },
+  options?: { uniqueSlotKey?: string; isBye?: boolean; locale?: AppLocale },
 ): DrawMatchNode {
+  const locale: AppLocale = options?.locale ?? 'en'
+  const intlLocale = getIntlLocale(locale)
   const baseKey =
     match.id > 0
       ? getMatchKey(match, tournamentCode)
       : `${tournamentCode || 'tmt'}:${options?.uniqueSlotKey || match.code || 'slot'}`
   const matchKey = options?.uniqueSlotKey && match.id <= 0 ? `${tournamentCode || 'tmt'}:${options.uniqueSlotKey}` : baseKey
   const isBye = Boolean(options?.isBye)
-  const statusLabel = isBye ? 'Bye' : statusLabelFor(match)
+  const statusLabel = isBye ? translate(locale, 'draw.bye') : statusLabelFor(match, locale)
   const statusTone = isBye ? 'scheduled' : getMatchStatusTone(match)
   const instant = parseMatchLocalInstant(match, sourceTimeZone)
-  const localTimeLabel = instant ? formatTimeOfDay(instant, localTimeZone) : match.time || ''
+  const localTimeLabel = instant ? formatTimeOfDay(instant, localTimeZone, intlLocale) : match.time || ''
   const localDateShortLabel = instant
-    ? formatInTimeZone(instant, localTimeZone, { weekday: 'short', month: 'short', day: 'numeric' })
+    ? formatInTimeZone(instant, localTimeZone, { weekday: 'short', month: 'short', day: 'numeric' }, intlLocale)
     : ''
-  const duration = formatDurationMinutes(match.duration)
+  const duration = formatDurationMinutes(match.duration, intlLocale)
 
   return {
     match,
@@ -893,14 +903,6 @@ const EVENT_PRIORITY: Record<string, number> = {
   XD: 5,
 }
 
-const EVENT_FULL_NAMES: Record<string, string> = {
-  MS: "Men's Singles",
-  WS: "Women's Singles",
-  MD: "Men's Doubles",
-  WD: "Women's Doubles",
-  XD: 'Mixed Doubles',
-}
-
 function extractNumericSuffix(value: string | null | undefined): number {
   if (!value) {
     return Number.MAX_SAFE_INTEGER
@@ -1011,33 +1013,22 @@ function alignKnockoutRounds(rounds: DrawRound[]): DrawRound[] {
   return ordered
 }
 
-function buildShortEventTabLabel(eventName: string, drawName: string, isQualification: boolean): string {
-  const code = eventName.trim().toUpperCase()
-  const groupMatch = /\bgroup\s+([a-z0-9]+)/i.exec(drawName)
-  if (EVENT_PRIORITY[code]) {
-    if (groupMatch) {
-      return `${code} Grp ${groupMatch[1].toUpperCase()}`
-    }
-    return isQualification ? `${code} Q` : code
-  }
-  const cleaned = drawName.trim()
-  if (!cleaned) {
-    return code || 'Draw'
-  }
-  return cleaned.length > 16 ? `${cleaned.slice(0, 14)}…` : cleaned
+function buildShortEventTabLabel(
+  eventName: string,
+  drawName: string,
+  isQualification: boolean,
+  locale: AppLocale = 'en',
+): string {
+  return translateDrawTabLabel(locale, eventName, drawName, isQualification)
 }
 
-function buildFriendlyDrawName(eventName: string, drawName: string, isQualification: boolean): string {
-  const code = eventName.trim().toUpperCase()
-  const full = EVENT_FULL_NAMES[code]
-  const groupMatch = /\bgroup\s+([a-z0-9]+)/i.exec(drawName)
-  if (full) {
-    if (groupMatch) {
-      return `${full} — Group ${groupMatch[1].toUpperCase()}`
-    }
-    return isQualification ? `${full} — Qualification` : full
-  }
-  return drawName.trim() || code || 'Tournament Draw'
+function buildFriendlyDrawName(
+  eventName: string,
+  drawName: string,
+  isQualification: boolean,
+  locale: AppLocale = 'en',
+): string {
+  return translateDrawEventName(locale, eventName, drawName, isQualification)
 }
 
 function computeEventStatsAndChampion(
@@ -1088,6 +1079,7 @@ function buildEventFromPublishedDraw(
   tournamentCode: string,
   sourceTimeZone: string,
   localTimeZone: string,
+  locale: AppLocale = 'en',
 ): TournamentDrawEvent | null {
   const context = {
     tournamentCode,
@@ -1141,7 +1133,7 @@ function buildEventFromPublishedDraw(
     const normalizedFlat = flatList
       .filter((item): item is Partial<DayMatch> => Boolean(item) && typeof item === 'object')
       .map((item) => normalizeDrawMatch(item, context))
-    const fallbackEvents = buildTournamentDraws(normalizedFlat, tournamentCode, sourceTimeZone)
+    const fallbackEvents = buildTournamentDraws(normalizedFlat, tournamentCode, sourceTimeZone, locale)
     return fallbackEvents[0] ?? null
   }
 
@@ -1222,13 +1214,14 @@ function buildEventFromPublishedDraw(
       return buildDrawMatchNode(match, tournamentCode, sourceTimeZone, localTimeZone, {
         uniqueSlotKey: `d${draw.drawId}:c${colIndex}-r${row}`,
         isBye,
+        locale,
       })
     })
 
     rounds.push({
       id: `${key}::col-${colIndex}`.replace(/[^a-z0-9_-]/gi, '-'),
-      name: rawRoundName,
-      shortName: meta.shortName,
+      name: translateRoundName(locale, rawRoundName, false) || rawRoundName,
+      shortName: translateRoundName(locale, rawRoundName, true) || meta.shortName,
       rank: meta.rank,
       isGroupRound: meta.isGroupRound,
       matches: nodes,
@@ -1257,8 +1250,8 @@ function buildEventFromPublishedDraw(
   return {
     id: key.replace(/[^a-z0-9_-]/gi, '-'),
     key,
-    drawName: buildFriendlyDrawName(draw.eventName, draw.text, draw.isQualification),
-    shortLabel: buildShortEventTabLabel(draw.eventName, draw.text, draw.isQualification),
+    drawName: buildFriendlyDrawName(draw.eventName, draw.text, draw.isQualification, locale),
+    shortLabel: buildShortEventTabLabel(draw.eventName, draw.text, draw.isQualification, locale),
     eventName: draw.eventName,
     isQualification: draw.isQualification,
     isGroupStage,
@@ -1293,6 +1286,7 @@ export function buildTournamentDrawsFromResult(
   drawResult: TournamentDrawFetchResult | null,
   tournamentCode: string,
   sourceTimeZone: string,
+  locale: AppLocale = 'en',
 ): TournamentDrawEvent[] {
   if (!drawResult) {
     return []
@@ -1313,6 +1307,7 @@ export function buildTournamentDrawsFromResult(
         tournamentCode,
         sourceTimeZone,
         localTimeZone,
+        locale,
       )
       if (built) {
         events.push(built)
@@ -1323,7 +1318,7 @@ export function buildTournamentDrawsFromResult(
     }
   }
 
-  return buildTournamentDraws(drawResult.matches, tournamentCode, sourceTimeZone)
+  return buildTournamentDraws(drawResult.matches, tournamentCode, sourceTimeZone, locale)
 }
 
 /**
@@ -1334,6 +1329,7 @@ export function buildTournamentDraws(
   matches: DayMatch[],
   tournamentCode: string,
   sourceTimeZone: string,
+  locale: AppLocale = 'en',
 ): TournamentDrawEvent[] {
   const localTimeZone = getBrowserTimeZone()
   const eventBuckets = new Map<
@@ -1376,6 +1372,7 @@ export function buildTournamentDraws(
     roundEntry.matches.push(
       buildDrawMatchNode(match, tournamentCode, sourceTimeZone, localTimeZone, {
         uniqueSlotKey: `m${slotCounter++}`,
+        locale,
       }),
     )
   }
@@ -1386,8 +1383,8 @@ export function buildTournamentDraws(
     const rawRounds: DrawRound[] = Array.from(bucket.roundMap.entries())
       .map(([roundKey, entry]) => ({
         id: `${key}::${roundKey}`.replace(/[^a-z0-9_-]/gi, '-'),
-        name: entry.name,
-        shortName: entry.meta.shortName,
+        name: translateRoundName(locale, entry.name, false) || entry.name,
+        shortName: translateRoundName(locale, entry.name, true) || entry.meta.shortName,
         rank: entry.meta.rank,
         isGroupRound: entry.meta.isGroupRound,
         matches: entry.matches,
@@ -1415,8 +1412,8 @@ export function buildTournamentDraws(
     events.push({
       id: key.replace(/[^a-z0-9_-]/gi, '-'),
       key,
-      drawName: buildFriendlyDrawName(bucket.eventName, bucket.drawName, bucket.isQualification),
-      shortLabel: buildShortEventTabLabel(bucket.eventName, bucket.drawName, bucket.isQualification),
+      drawName: buildFriendlyDrawName(bucket.eventName, bucket.drawName, bucket.isQualification, locale),
+      shortLabel: buildShortEventTabLabel(bucket.eventName, bucket.drawName, bucket.isQualification, locale),
       eventName: bucket.eventName,
       isQualification: bucket.isQualification,
       isGroupStage,

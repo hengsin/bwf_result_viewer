@@ -44,6 +44,7 @@ import {
   type ServingTeamsMap,
 } from './lib/schedule'
 import { DrawView } from './components/DrawView'
+import { LanguageSelector } from './components/LanguageSelector'
 import { WeekTournaments } from './components/WeekTournaments'
 import { ScheduleView } from './components/ScheduleView'
 import { PageView } from './components/PageView'
@@ -51,6 +52,7 @@ import { ThemeSelector } from './components/ThemeSelector'
 import type { TournamentViewMode } from './components/TournamentViewSwitch'
 import { UpdateBanner } from './components/UpdateBanner'
 import { WeekDateSelector } from './components/WeekDateSelector'
+import { useI18n } from './lib/i18n'
 import {
   checkForAppUpdates,
   getAppVersion,
@@ -74,7 +76,6 @@ declare global {
   }
 }
 
-const APP_TITLE = 'Badminton Match Schedule'
 const DEFAULT_SOURCE_TIME_ZONE = 'Europe/Berlin'
 const DEFAULT_AUTO_REFRESH_INTERVAL_SEC = 60
 
@@ -101,8 +102,9 @@ interface ContentState {
 }
 
 export default function App() {
+  const { locale, intlLocale, t } = useI18n()
   const [initialUrl] = useState(() => getInitialUrl())
-  const [initialValidation] = useState(() => (initialUrl ? validateBwfUrl(initialUrl) : null))
+  const [initialValidation] = useState(() => (initialUrl ? validateBwfUrl(initialUrl, locale) : null))
   const [url, setUrl] = useState(initialUrl)
   const [submittedUrl, setSubmittedUrl] = useState(() => (initialValidation?.valid ? initialValidation.normalizedUrl : ''))
   const [urlValidationError, setUrlValidationError] = useState<string | null>(() =>
@@ -169,8 +171,12 @@ export default function App() {
 
   const weekOptions = useMemo(() => {
     void todayIso
-    return getRecentIsoWeeks(52)
-  }, [todayIso])
+    return getRecentIsoWeeks(52, {
+      locale: intlLocale,
+      formatOptionLabel: ({ week, rangeLabel, isCurrent }) =>
+        `${isCurrent ? t('weekDate.thisWeekPrefix') : ''}${t('weekDate.weekOption', { week, range: rangeLabel })}`,
+    })
+  }, [todayIso, intlLocale, t])
 
   const selectedWeek = useMemo(() => {
     if (selectedWeekKey) {
@@ -183,8 +189,8 @@ export default function App() {
   }, [selectedWeekKey, weekOptions])
 
   const weekDays = useMemo(
-    () => getWeekDaysForMonday(selectedWeek.mondayIso, todayIso),
-    [selectedWeek.mondayIso, todayIso],
+    () => getWeekDaysForMonday(selectedWeek.mondayIso, todayIso, intlLocale),
+    [selectedWeek.mondayIso, todayIso, intlLocale],
   )
 
   const visibleCalendarTournaments = useMemo(
@@ -222,7 +228,7 @@ export default function App() {
       })
       .catch((e) => {
         if (!cancelled) {
-          setCalendarError(e instanceof Error ? e.message : 'Failed to load calendar tournaments')
+          setCalendarError(e instanceof Error ? e.message : t('app.failedToLoadCalendar'))
         }
       })
       .finally(() => {
@@ -233,7 +239,7 @@ export default function App() {
     return () => {
       cancelled = true
     }
-  }, [calendarYears, calendarRetryKey])
+  }, [calendarYears, calendarRetryKey, t])
 
   useEffect(() => {
     const refreshToday = () => {
@@ -253,14 +259,22 @@ export default function App() {
     }
   }, [])
 
+  const displayedUrlValidationError = useMemo(() => {
+    if (!urlValidationError) {
+      return null
+    }
+    const validation = validateBwfUrl(url, locale)
+    return validation.valid ? null : validation.error
+  }, [urlValidationError, url, locale])
+
   useEffect(() => {
     const input = urlInputRef.current
     if (!input) {
       return
     }
-    const validation = validateBwfUrl(url)
+    const validation = validateBwfUrl(url, locale)
     input.setCustomValidity(validation.valid ? '' : validation.error)
-  }, [url])
+  }, [url, locale])
 
   useEffect(
     () => () => {
@@ -354,18 +368,18 @@ export default function App() {
       setUpdateResult(result)
       if (result.status === 'update-available' && result.latestVersion) {
         setUpdateBannerDismissed(false)
-        setManualUpdateStatus(`Update available: v${result.latestVersion}`)
+        setManualUpdateStatus(t('app.updateAvailable', { version: result.latestVersion }))
       } else if (result.status === 'up-to-date') {
-        setManualUpdateStatus(`You are up to date (v${result.currentVersion})`)
+        setManualUpdateStatus(t('app.upToDate', { version: result.currentVersion }))
       } else {
-        setManualUpdateStatus(result.error ?? 'Unable to check for updates right now.')
+        setManualUpdateStatus(result.error ?? t('app.updateCheckFailed'))
       }
     } catch {
-      setManualUpdateStatus('Unable to check for updates right now.')
+      setManualUpdateStatus(t('app.updateCheckFailed'))
     } finally {
       setCheckingUpdates(false)
     }
-  }, [checkingUpdates, desktopApp])
+  }, [checkingUpdates, desktopApp, t])
 
   const handleDismissUpdateBanner = useCallback(() => {
     if (updateResult?.latestVersion) {
@@ -583,25 +597,28 @@ export default function App() {
       }
     } catch (e) {
       if (loadId === loadIdRef.current) {
-        setError(e instanceof Error ? e.message : 'Failed to load the page content')
+        setError(e instanceof Error ? e.message : t('app.failedToLoadPage'))
       }
     } finally {
       if (loadId === loadIdRef.current) {
         setLoading(false)
       }
     }
-  }, [])
+  }, [t])
 
-  const scheduleErrorAnnouncement = useCallback((message: string) => {
-    if (announceTimerRef.current !== null) {
-      window.clearTimeout(announceTimerRef.current)
-    }
-    setUrlAnnouncement('')
-    announceTimerRef.current = window.setTimeout(() => {
-      announceTimerRef.current = null
-      setUrlAnnouncement(`Match schedule page URL: Error: ${message}`)
-    }, 500)
-  }, [])
+  const scheduleErrorAnnouncement = useCallback(
+    (message: string) => {
+      if (announceTimerRef.current !== null) {
+        window.clearTimeout(announceTimerRef.current)
+      }
+      setUrlAnnouncement('')
+      announceTimerRef.current = window.setTimeout(() => {
+        announceTimerRef.current = null
+        setUrlAnnouncement(t('app.urlErrorAnnouncement', { message }))
+      }, 500)
+    },
+    [t],
+  )
 
   const clearErrorAnnouncement = useCallback(() => {
     if (announceTimerRef.current !== null) {
@@ -613,7 +630,7 @@ export default function App() {
 
   const handleSubmitUrl = useCallback(
     (nextUrl: string) => {
-      const validation = validateBwfUrl(nextUrl)
+      const validation = validateBwfUrl(nextUrl, locale)
       if (!validation.valid) {
         urlDirtyRef.current = true
         urlHasBlurredRef.current = true
@@ -643,7 +660,7 @@ export default function App() {
       setSubmittedUrl(normalized)
       setRefreshKey((key) => key + 1)
     },
-    [submittedUrl, clearErrorAnnouncement],
+    [submittedUrl, clearErrorAnnouncement, locale],
   )
 
   const handleEnableAutoRefresh = useCallback(() => {
@@ -668,8 +685,8 @@ export default function App() {
       const nextUrl = applyDateToUrl(url, isoDate)
       if (!nextUrl) {
         const message = url.trim()
-          ? 'Please enter a valid URL first, then choose a day to set YYYY-MM-DD.'
-          : 'Select a tournament first or enter a BWF results URL, then choose a day.'
+          ? t('app.urlErrorNeedValidFirst')
+          : t('app.urlErrorSelectTournamentFirst')
         urlDirtyRef.current = true
         urlHasBlurredRef.current = true
         clearErrorAnnouncement()
@@ -688,7 +705,7 @@ export default function App() {
       setActiveView('schedule')
       handleSubmitUrl(nextUrl)
     },
-    [url, handleSubmitUrl, clearErrorAnnouncement],
+    [url, handleSubmitUrl, clearErrorAnnouncement, t],
   )
 
   const handleSelectWeek = useCallback((key: string) => {
@@ -734,7 +751,7 @@ export default function App() {
       } catch (e) {
         if (requestSeq === selectTournamentSeqRef.current) {
           setResolveTournamentError(
-            e instanceof Error ? e.message : `Failed to resolve URL for ${tournament.name}`,
+            e instanceof Error ? e.message : t('app.failedToResolveTournament', { name: tournament.name }),
           )
         }
       } finally {
@@ -743,7 +760,7 @@ export default function App() {
         }
       }
     },
-    [handleSubmitUrl, selectedWeek],
+    [handleSubmitUrl, selectedWeek, t],
   )
 
   const handleSwitchTournamentView = useCallback(
@@ -816,26 +833,28 @@ export default function App() {
     }
   }, [secondsUntilRefresh])
 
+  const appTitle = t('app.title')
+
   const activeTournamentTitle = useMemo(() => {
     if (content?.kind === 'schedule') {
       return content.tournament?.name?.trim() || null
     }
     if (content?.kind === 'draw') {
       const name = content.tournament?.name?.trim()
-      return name ? `${name} — Draw` : null
+      return name ? `${name} — ${t('app.drawTitleSuffix')}` : null
     }
     if (content?.kind === 'html') {
       return content.pageTitle?.trim() || null
     }
     return null
-  }, [content])
+  }, [content, t])
 
   useEffect(() => {
-    document.title = activeTournamentTitle ? `${activeTournamentTitle} | ${APP_TITLE}` : APP_TITLE
+    document.title = activeTournamentTitle ? `${activeTournamentTitle} | ${appTitle}` : appTitle
     return () => {
-      document.title = APP_TITLE
+      document.title = appTitle
     }
-  }, [activeTournamentTitle])
+  }, [activeTournamentTitle, appTitle])
 
   const activeSourceTimeZone =
     normalizeTimeZone(sourceTimeZone) ?? content?.sourceTimeZone ?? DEFAULT_SOURCE_TIME_ZONE
@@ -895,14 +914,15 @@ export default function App() {
               />
             </span>
             <div className="app-header-copy">
-              <h1>Badminton Match Schedule</h1>
+              <h1>{appTitle}</h1>
               <p className="app-subtitle">
-                Local time: {browserTimeZoneLabel()}
+                {t('app.localTime', { tz: browserTimeZoneLabel() })}
               </p>
             </div>
           </div>
         </div>
         <div className="app-header-actions">
+          <LanguageSelector />
           <ThemeSelector value={themePreference} systemTheme={systemTheme} onChange={handleThemeChange} />
         </div>
       </header>
@@ -934,7 +954,7 @@ export default function App() {
         <div className="controls-secondary-grid">
           <div className="control-row">
             <label className="control-label" htmlFor="bwf-source-tz-input">
-              Source timezone
+              {t('app.sourceTimezone')}
             </label>
             <input
               id="bwf-source-tz-input"
@@ -947,7 +967,7 @@ export default function App() {
                 setManualTimeZoneOverride(true)
                 setSourceTimeZone(event.target.value)
               }}
-              placeholder="Europe/Berlin or GMT+1"
+              placeholder={t('app.sourceTimezonePlaceholder')}
             />
             <datalist id="bwf-timezone-suggestions">
               {timezoneSuggestions.map((tz) => (
@@ -973,7 +993,7 @@ export default function App() {
               })
             }}
           >
-            {showUrlForm ? 'Hide schedule page URL' : 'Show schedule page URL'}
+            {showUrlForm ? t('app.hideUrlForm') : t('app.showUrlForm')}
           </button>
         </div>
 
@@ -986,11 +1006,12 @@ export default function App() {
         >
           <div className="control-label-row">
             <label className="control-label" htmlFor="bwf-url-input">
-              Match schedule page URL
+              {t('app.urlLabel')}
             </label>
             <span id="bwf-url-hint" className="control-hint">
-              Must end with a date in <code>YYYY-MM-DD</code> format (for example{' '}
-              <code>.../results/{todayIso}</code>).
+              {t('app.urlHintPrefix')} <code>YYYY-MM-DD</code> {t('app.urlHintMiddle')}{' '}
+              <code>.../results/{todayIso}</code>
+              {t('app.urlHintSuffix')}
             </span>
           </div>
           <div className="control-input-row">
@@ -998,7 +1019,7 @@ export default function App() {
               ref={urlInputRef}
               id="bwf-url-input"
               name="bwfUrl"
-              className={`url-input${urlValidationError ? ' user-invalid-fallback' : ''}`}
+              className={`url-input${displayedUrlValidationError ? ' user-invalid-fallback' : ''}`}
               type="text"
               inputMode="url"
               autoComplete="url"
@@ -1008,15 +1029,15 @@ export default function App() {
               required
               value={url}
               placeholder={`https://bwfworldtour.bwfbadminton.com/tournament/.../results/${todayIso}`}
-              aria-invalid={urlValidationError ? 'true' : 'false'}
-              aria-describedby={urlValidationError ? 'bwf-url-hint bwf-url-error' : 'bwf-url-hint'}
+              aria-invalid={displayedUrlValidationError ? 'true' : 'false'}
+              aria-describedby={displayedUrlValidationError ? 'bwf-url-hint bwf-url-error' : 'bwf-url-hint'}
               onChange={(event) => {
                 const nextValue = event.target.value
                 manualTimeZoneOverrideRef.current = false
                 setManualTimeZoneOverride(false)
                 urlDirtyRef.current = true
                 setUrl(nextValue)
-                const validation = validateBwfUrl(nextValue)
+                const validation = validateBwfUrl(nextValue, locale)
                 if (validation.valid) {
                   event.currentTarget.setCustomValidity('')
                   setUrlValidationError(null)
@@ -1033,7 +1054,7 @@ export default function App() {
                 if (!urlDirtyRef.current) {
                   return
                 }
-                const validation = validateBwfUrl(event.currentTarget.value)
+                const validation = validateBwfUrl(event.currentTarget.value, locale)
                 if (validation.valid) {
                   event.currentTarget.setCustomValidity('')
                   setUrlValidationError(null)
@@ -1047,22 +1068,22 @@ export default function App() {
               spellCheck={false}
             />
             <button type="submit" className="btn" disabled={loading}>
-              Refresh
+              {t('app.refresh')}
             </button>
           </div>
-          <div id="bwf-url-error" className="control-error" hidden={!urlValidationError}>
+          <div id="bwf-url-error" className="control-error" hidden={!displayedUrlValidationError}>
             <svg
               className="control-error-icon"
               viewBox="0 0 16 16"
               width="15"
               height="15"
               role="img"
-              aria-label="Error"
+              aria-label={t('app.errorLabel')}
               fill="currentColor"
             >
               <path d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM7.25 4.5a.75.75 0 0 1 1.5 0v4a.75.75 0 0 1-1.5 0v-4ZM8 11.75a.875.875 0 1 1 0-1.75.875.875 0 0 1 0 1.75Z" />
             </svg>
-            <span>{urlValidationError}</span>
+            <span>{displayedUrlValidationError}</span>
           </div>
         </form>
       </section>
@@ -1070,12 +1091,12 @@ export default function App() {
       <main className="content-area">
         {loading && !content ? (
           <div className="status-box draw-loading-box">
-            <progress aria-label="Loading tournament data" className="loading-spinner" />
-            <span>{isDrawActive ? 'Loading tournament draw…' : 'Loading…'}</span>
+            <progress aria-label={t('app.loadingTournamentData')} className="loading-spinner" />
+            <span>{isDrawActive ? t('app.loadingDraw') : t('app.loading')}</span>
           </div>
         ) : null}
         {error && content?.kind !== 'draw' ? (
-          <div className="status-box error-box">Failed to load: {error}</div>
+          <div className="status-box error-box">{t('app.failedToLoad', { error })}</div>
         ) : null}
         {content?.kind === 'schedule' && content.matches && content.tournament ? (
           <ScheduleView
@@ -1123,9 +1144,7 @@ export default function App() {
         ) : null}
         {content?.kind === 'html' && convertedHtml ? <PageView html={convertedHtml} /> : null}
         {!content && !loading && !error ? (
-          <div className="status-box">
-            Choose a tournament above to view its court schedule or draw, or open the schedule page URL input to load a BWF link directly.
-          </div>
+          <div className="status-box">{t('app.emptyChoosePrompt')}</div>
         ) : null}
       </main>
 
@@ -1135,18 +1154,18 @@ export default function App() {
 
       <footer className="app-footer">
         <div className="footer-notes">
-          <span className="footer-note">Content is fetched live from the BWF website.</span>
-          <p className="footer-disclaimer">
+          <span className="footer-note">{t('app.footerLiveNote')}</span>
+          <p className="footer-disclaimer" lang="en">
             This is an independent, unofficial fan project and is not affiliated with, endorsed, or sponsored by the Badminton World Federation (BWF).
           </p>
         </div>
         <div className="footer-meta">
           {desktopApp ? (
-            <div className="footer-zoom-group" role="group" aria-label="Zoom">
+            <div className="footer-zoom-group" role="group" aria-label={t('app.zoomGroup')}>
               <button
                 type="button"
                 className="footer-zoom-btn"
-                aria-label="Zoom out"
+                aria-label={t('app.zoomOut')}
                 onClick={() => handleDesktopZoom('out')}
                 disabled={zoomFactor <= 0.5}
               >
@@ -1155,7 +1174,7 @@ export default function App() {
               <button
                 type="button"
                 className="footer-zoom-btn footer-zoom-reset"
-                aria-label={`Reset zoom (currently ${Math.round(zoomFactor * 100)}%)`}
+                aria-label={t('app.zoomReset', { percent: Math.round(zoomFactor * 100) })}
                 onClick={() => handleDesktopZoom('reset')}
                 disabled={Math.abs(zoomFactor - 1) < 0.005}
               >
@@ -1164,7 +1183,7 @@ export default function App() {
               <button
                 type="button"
                 className="footer-zoom-btn"
-                aria-label="Zoom in"
+                aria-label={t('app.zoomIn')}
                 onClick={() => handleDesktopZoom('in')}
                 disabled={zoomFactor >= 3}
               >
@@ -1181,7 +1200,7 @@ export default function App() {
                 onClick={() => void handleManualUpdateCheck()}
                 disabled={checkingUpdates}
               >
-                {checkingUpdates ? 'Checking…' : 'Check for updates'}
+                {checkingUpdates ? t('app.checkingUpdates') : t('app.checkUpdates')}
               </button>
               {updateResult?.status === 'update-available' && updateResult.latestVersion ? (
                 <a
@@ -1190,7 +1209,7 @@ export default function App() {
                   rel="noopener noreferrer"
                   className="footer-update-link"
                 >
-                  Download v{updateResult.latestVersion}
+                  {t('app.downloadVersion', { version: updateResult.latestVersion })}
                 </a>
               ) : null}
               {manualUpdateStatus && updateResult?.status !== 'update-available' ? (

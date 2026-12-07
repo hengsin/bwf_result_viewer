@@ -9,14 +9,18 @@ interface ZonedDateParts {
   second: number
 }
 
-function formatterFor(timeZone: string, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+function formatterFor(
+  timeZone: string,
+  options: Intl.DateTimeFormatOptions,
+  locale = 'en-US',
+): Intl.DateTimeFormat {
   const resolvedTimeZone = normalizeTimeZone(timeZone) ?? timeZone
-  const key = `${resolvedTimeZone}|${JSON.stringify(options)}`
+  const key = `${locale}|${resolvedTimeZone}|${JSON.stringify(options)}`
   const cached = formatterCache.get(key)
   if (cached) {
     return cached
   }
-  const formatter = new Intl.DateTimeFormat('en-US', { timeZone: resolvedTimeZone, ...options })
+  const formatter = new Intl.DateTimeFormat(locale, { timeZone: resolvedTimeZone, ...options })
   formatterCache.set(key, formatter)
   return formatter
 }
@@ -123,27 +127,40 @@ export function sourceWallTimeToInstant(
   return new Date(asUTC - refinedOffsetMs)
 }
 
-export function formatInTimeZone(instant: Date, timeZone: string, options: Intl.DateTimeFormatOptions): string {
-  return formatterFor(timeZone, options).format(instant)
+export function formatInTimeZone(
+  instant: Date,
+  timeZone: string,
+  options: Intl.DateTimeFormatOptions,
+  locale = 'en-US',
+): string {
+  return formatterFor(timeZone, options, locale).format(instant)
 }
 
 /** Formats a time of day (hour + minute) in the given timezone, e.g. "10:00 AM". */
-export function formatTimeOfDay(instant: Date, timeZone?: string): string {
-  return formatterFor(timeZone ?? getBrowserTimeZone(), {
-    hour: 'numeric',
-    minute: 'numeric',
-    hour12: true,
-  }).format(instant)
+export function formatTimeOfDay(instant: Date, timeZone?: string, locale = 'en-US'): string {
+  return formatterFor(
+    timeZone ?? getBrowserTimeZone(),
+    {
+      hour: 'numeric',
+      minute: 'numeric',
+      hour12: true,
+    },
+    locale,
+  ).format(instant)
 }
 
 /** Formats a full date (weekday, long month, day, year) in the given timezone. */
-export function formatLongDate(instant: Date, timeZone?: string): string {
-  return formatterFor(timeZone ?? getBrowserTimeZone(), {
-    weekday: 'long',
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-  }).format(instant)
+export function formatLongDate(instant: Date, timeZone?: string, locale = 'en-US'): string {
+  return formatterFor(
+    timeZone ?? getBrowserTimeZone(),
+    {
+      weekday: 'long',
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+    },
+    locale,
+  ).format(instant)
 }
 
 function pad(value: number): string {
@@ -197,29 +214,56 @@ export interface FormattedDuration {
   totalMinutes: number
 }
 
-const durationFormatterCache = new Map<'narrow' | 'long', IntlDurationFormatLike | null>()
+const durationFormatterCache = new Map<string, IntlDurationFormatLike | null>()
 
-function getDurationFormatter(style: 'narrow' | 'long'): IntlDurationFormatLike | null {
-  if (durationFormatterCache.has(style)) {
-    return durationFormatterCache.get(style) ?? null
+function getDurationFormatter(style: 'narrow' | 'long', locale = 'en-US'): IntlDurationFormatLike | null {
+  const key = `${locale}|${style}`
+  if (durationFormatterCache.has(key)) {
+    return durationFormatterCache.get(key) ?? null
   }
   const DurationFormatCtor = (Intl as IntlWithDurationFormat).DurationFormat
   if (typeof DurationFormatCtor !== 'function') {
-    durationFormatterCache.set(style, null)
+    durationFormatterCache.set(key, null)
     return null
   }
   try {
-    const formatter = new DurationFormatCtor('en-US', { style })
-    durationFormatterCache.set(style, formatter)
+    const formatter = new DurationFormatCtor(locale, { style })
+    durationFormatterCache.set(key, formatter)
     return formatter
   } catch {
-    durationFormatterCache.set(style, null)
+    durationFormatterCache.set(key, null)
     return null
   }
 }
 
-function formatDurationFallback(hours: number, minutes: number, style: 'narrow' | 'long'): string {
+function formatDurationFallback(
+  hours: number,
+  minutes: number,
+  style: 'narrow' | 'long',
+  locale = 'en-US',
+): string {
+  const lower = locale.toLowerCase()
   const parts: string[] = []
+  if (lower.startsWith('zh')) {
+    if (style === 'narrow') {
+      if (hours > 0) parts.push(`${hours}小时`)
+      if (minutes > 0) parts.push(`${minutes}分`)
+      return parts.join('')
+    }
+    if (hours > 0) parts.push(`${hours}小时`)
+    if (minutes > 0) parts.push(`${minutes}分钟`)
+    return parts.join('')
+  }
+  if (lower.startsWith('ms')) {
+    if (style === 'narrow') {
+      if (hours > 0) parts.push(`${hours}j`)
+      if (minutes > 0) parts.push(`${minutes}m`)
+      return parts.join(' ')
+    }
+    if (hours > 0) parts.push(`${hours} jam`)
+    if (minutes > 0) parts.push(`${minutes} minit`)
+    return parts.join(', ')
+  }
   if (style === 'narrow') {
     if (hours > 0) {
       parts.push(`${hours}h`)
@@ -242,7 +286,10 @@ function formatDurationFallback(hours: number, minutes: number, style: 'narrow' 
  * Formats a positive duration in minutes into compact (`42m`, `1h 8m`), long (`1 hour, 8 minutes`),
  * and ISO 8601 (`PT1H8M`) strings using `Temporal.Duration` and `Intl.DurationFormat` when available.
  */
-export function formatDurationMinutes(rawMinutes: number | string | null | undefined): FormattedDuration | null {
+export function formatDurationMinutes(
+  rawMinutes: number | string | null | undefined,
+  locale = 'en-US',
+): FormattedDuration | null {
   const numeric =
     typeof rawMinutes === 'number'
       ? rawMinutes
@@ -281,10 +328,10 @@ export function formatDurationMinutes(rawMinutes: number | string | null | undef
     parts.minutes = minutes
   }
 
-  const narrowFormatter = getDurationFormatter('narrow')
-  const longFormatter = getDurationFormatter('long')
-  const label = narrowFormatter ? narrowFormatter.format(parts) : formatDurationFallback(hours, minutes, 'narrow')
-  const longLabel = longFormatter ? longFormatter.format(parts) : formatDurationFallback(hours, minutes, 'long')
+  const narrowFormatter = getDurationFormatter('narrow', locale)
+  const longFormatter = getDurationFormatter('long', locale)
+  const label = narrowFormatter ? narrowFormatter.format(parts) : formatDurationFallback(hours, minutes, 'narrow', locale)
+  const longLabel = longFormatter ? longFormatter.format(parts) : formatDurationFallback(hours, minutes, 'long', locale)
 
   return { label, longLabel, iso, totalMinutes }
 }
@@ -344,24 +391,26 @@ export interface WeekDayOption {
   isToday: boolean
 }
 
-const WEEKDAY_SHORT_FORMATTER = new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: 'UTC' })
-const WEEKDAY_LONG_FORMATTER = new Intl.DateTimeFormat('en-US', { weekday: 'long', timeZone: 'UTC' })
-const SHORT_DATE_FORMATTER = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })
-
-function buildWeekDayOption(year: number, month: number, day: number, todayIso: string): WeekDayOption {
+function buildWeekDayOption(
+  year: number,
+  month: number,
+  day: number,
+  todayIso: string,
+  locale = 'en-US',
+): WeekDayOption {
   const isoDate = formatIsoDate(year, month, day)
   const utcCalendarDate = new Date(Date.UTC(year, month - 1, day))
   return {
     isoDate,
-    weekdayShort: WEEKDAY_SHORT_FORMATTER.format(utcCalendarDate),
-    weekdayLong: WEEKDAY_LONG_FORMATTER.format(utcCalendarDate),
-    shortDateLabel: SHORT_DATE_FORMATTER.format(utcCalendarDate),
+    weekdayShort: formatterFor('UTC', { weekday: 'short' }, locale).format(utcCalendarDate),
+    weekdayLong: formatterFor('UTC', { weekday: 'long' }, locale).format(utcCalendarDate),
+    shortDateLabel: formatterFor('UTC', { month: 'short', day: 'numeric' }, locale).format(utcCalendarDate),
     isToday: isoDate === todayIso,
   }
 }
 
 /** Returns the 7 calendar days (Monday to Sunday) of the current week in the viewer's local calendar. */
-export function getCurrentWeekDays(): WeekDayOption[] {
+export function getCurrentWeekDays(locale = 'en-US'): WeekDayOption[] {
   const temporal = getTemporalApi()
   if (temporal?.Now) {
     const today = temporal.Now.plainDateISO()
@@ -369,7 +418,7 @@ export function getCurrentWeekDays(): WeekDayOption[] {
     const monday = today.subtract({ days: today.dayOfWeek - 1 })
     return Array.from({ length: 7 }, (_, index) => {
       const current = monday.add({ days: index })
-      return buildWeekDayOption(current.year, current.month, current.day, todayIso)
+      return buildWeekDayOption(current.year, current.month, current.day, todayIso, locale)
     })
   }
 
@@ -384,22 +433,26 @@ export function getCurrentWeekDays(): WeekDayOption[] {
 
   return Array.from({ length: 7 }, (_, index) => {
     const utc = new Date(Date.UTC(year, month - 1, day + mondayOffset + index))
-    return buildWeekDayOption(utc.getUTCFullYear(), utc.getUTCMonth() + 1, utc.getUTCDate(), todayIso)
+    return buildWeekDayOption(utc.getUTCFullYear(), utc.getUTCMonth() + 1, utc.getUTCDate(), todayIso, locale)
   })
 }
 
 /** Returns the 7 calendar days (Monday to Sunday) starting from `mondayIso` (`YYYY-MM-DD`). */
-export function getWeekDaysForMonday(mondayIso: string, todayIso: string = getTodayIsoDate()): WeekDayOption[] {
+export function getWeekDaysForMonday(
+  mondayIso: string,
+  todayIso: string = getTodayIsoDate(),
+  locale = 'en-US',
+): WeekDayOption[] {
   const monday = isoDateToUtcDate(mondayIso)
   if (!monday) {
-    return getCurrentWeekDays()
+    return getCurrentWeekDays(locale)
   }
   const year = monday.getUTCFullYear()
   const month = monday.getUTCMonth()
   const day = monday.getUTCDate()
   return Array.from({ length: 7 }, (_, index) => {
     const utc = new Date(Date.UTC(year, month, day + index))
-    return buildWeekDayOption(utc.getUTCFullYear(), utc.getUTCMonth() + 1, utc.getUTCDate(), todayIso)
+    return buildWeekDayOption(utc.getUTCFullYear(), utc.getUTCMonth() + 1, utc.getUTCDate(), todayIso, locale)
   })
 }
 
@@ -443,10 +496,8 @@ export function getIsoWeekInfo(isoDate: string): IsoWeekInfo | null {
   return date ? isoWeekInfoFromUtcDate(date) : null
 }
 
-const MONTH_SHORT_FORMATTER = new Intl.DateTimeFormat('en-US', { month: 'short', timeZone: 'UTC' })
-
-/** Formats an inclusive ISO date range such as `2026-11-30`–`2026-12-06` as `Nov 30 – Dec 6, 2026`. */
-export function formatCalendarDateRange(startIso: string, endIso: string): string {
+/** Formats an inclusive ISO date range such as `2026-11-30`–`2026-12-06` in the given locale. */
+export function formatCalendarDateRange(startIso: string, endIso: string, locale = 'en-US'): string {
   const start = isoDateToUtcDate(startIso)
   const end = isoDateToUtcDate(endIso)
   if (!start || !end) {
@@ -458,8 +509,37 @@ export function formatCalendarDateRange(startIso: string, endIso: string): strin
   const endMonth = end.getUTCMonth()
   const startDay = start.getUTCDate()
   const endDay = end.getUTCDate()
-  const startMonthLabel = MONTH_SHORT_FORMATTER.format(start)
-  const endMonthLabel = MONTH_SHORT_FORMATTER.format(end)
+
+  const lower = locale.toLowerCase()
+  if (lower.startsWith('zh')) {
+    const sm = startMonth + 1
+    const em = endMonth + 1
+    if (startYear === endYear) {
+      if (startMonth === endMonth) {
+        return startDay === endDay
+          ? `${startYear}年${sm}月${startDay}日`
+          : `${startYear}年${sm}月${startDay}日–${endDay}日`
+      }
+      return `${startYear}年${sm}月${startDay}日–${em}月${endDay}日`
+    }
+    return `${startYear}年${sm}月${startDay}日–${endYear}年${em}月${endDay}日`
+  }
+
+  const monthFormatter = formatterFor('UTC', { month: 'short' }, locale)
+  const startMonthLabel = monthFormatter.format(start)
+  const endMonthLabel = monthFormatter.format(end)
+
+  if (lower.startsWith('ms')) {
+    if (startYear === endYear) {
+      if (startMonth === endMonth) {
+        return startDay === endDay
+          ? `${startDay} ${startMonthLabel} ${startYear}`
+          : `${startDay}–${endDay} ${startMonthLabel} ${startYear}`
+      }
+      return `${startDay} ${startMonthLabel} – ${endDay} ${endMonthLabel} ${startYear}`
+    }
+    return `${startDay} ${startMonthLabel} ${startYear} – ${endDay} ${endMonthLabel} ${endYear}`
+  }
 
   if (startYear === endYear) {
     if (startMonth === endMonth) {
@@ -481,9 +561,15 @@ export interface IsoWeekOption extends IsoWeekInfo {
   isCurrent: boolean
 }
 
+export interface RecentIsoWeeksOptions {
+  locale?: string
+  formatOptionLabel?: (info: { week: number; rangeLabel: string; isCurrent: boolean }) => string
+}
+
 /** Returns the current ISO week plus the previous `count - 1` weeks, newest first. */
-export function getRecentIsoWeeks(count = 52): IsoWeekOption[] {
-  const currentMondayIso = getCurrentWeekDays()[0]?.isoDate ?? getTodayIsoDate()
+export function getRecentIsoWeeks(count = 52, options?: RecentIsoWeeksOptions): IsoWeekOption[] {
+  const locale = options?.locale ?? 'en-US'
+  const currentMondayIso = getCurrentWeekDays(locale)[0]?.isoDate ?? getTodayIsoDate()
   const currentMonday = isoDateToUtcDate(currentMondayIso)
   if (!currentMonday) {
     return []
@@ -497,8 +583,11 @@ export function getRecentIsoWeeks(count = 52): IsoWeekOption[] {
     const mondayIso = formatIsoDate(monday.getUTCFullYear(), monday.getUTCMonth() + 1, monday.getUTCDate())
     const sundayIso = formatIsoDate(sunday.getUTCFullYear(), sunday.getUTCMonth() + 1, sunday.getUTCDate())
     const info = isoWeekInfoFromUtcDate(monday)
-    const rangeLabel = formatCalendarDateRange(mondayIso, sundayIso)
+    const rangeLabel = formatCalendarDateRange(mondayIso, sundayIso, locale)
     const isCurrent = index === 0
+    const optionLabel = options?.formatOptionLabel
+      ? options.formatOptionLabel({ week: info.week, rangeLabel, isCurrent })
+      : `${isCurrent ? 'This week · ' : ''}Week ${info.week} · ${rangeLabel}`
     return {
       ...info,
       key: `${info.weekYear}-W${String(info.week).padStart(2, '0')}`,
@@ -506,7 +595,7 @@ export function getRecentIsoWeeks(count = 52): IsoWeekOption[] {
       sundayIso,
       rangeLabel,
       isCurrent,
-      optionLabel: `${isCurrent ? 'This week · ' : ''}Week ${info.week} · ${rangeLabel}`,
+      optionLabel,
     }
   })
 }

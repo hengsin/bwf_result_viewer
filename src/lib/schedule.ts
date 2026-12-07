@@ -1,4 +1,5 @@
 import type { BwfPlayer, BwfScoreSet, BwfTeam, DayMatch } from './bwf'
+import { getIntlLocale, translate, translateMatchStatus, type AppLocale } from './i18n'
 import {
   convertTimeText,
   formatDurationMinutes,
@@ -115,26 +116,8 @@ export interface PinnedMatchHint {
   tone: 'soon' | 'live' | 'done' | 'waiting'
 }
 
-export function statusLabelFor(match: DayMatch): string {
-  switch (match.matchStatus) {
-    case 'F':
-    case 'O':
-      return 'Finished'
-    case 'S':
-      return 'Waiting to start'
-    case 'C':
-      return 'On court'
-    case 'W':
-      return 'Warm-up'
-    case 'H':
-      return 'Challenge'
-    case 'P':
-      return 'In progress'
-    case 'N':
-      return 'Scheduled'
-    default:
-      return match.matchStatusValue || 'Scheduled'
-  }
+export function statusLabelFor(match: DayMatch, locale: AppLocale = 'en'): string {
+  return translateMatchStatus(locale, match.matchStatus, match.matchStatusValue)
 }
 
 export function isMatchFinished(match: DayMatch): boolean {
@@ -703,7 +686,12 @@ export function resolveServingTeamsForMatches(
   return { servingTeams, snapshots }
 }
 
-function adjustCourtTimesForLiveMatch(courtList: MatchTimeView[], localTz: string, nowMs: number): void {
+function adjustCourtTimesForLiveMatch(
+  courtList: MatchTimeView[],
+  localTz: string,
+  nowMs: number,
+  intlLocale: string,
+): void {
   let liveIdx = -1
   for (let i = courtList.length - 1; i >= 0; i -= 1) {
     if (isMatchLive(courtList[i].match)) {
@@ -755,8 +743,8 @@ function adjustCourtTimesForLiveMatch(courtList: MatchTimeView[], localTz: strin
       const deltaMin = Math.round((effectiveAnchorMs - anchorView.scheduledInstant.getTime()) / 60_000)
       anchorView.sourceInstant = updatedInstant
       anchorView.localInstant = updatedInstant
-      anchorView.timeLabel = formatTimeOfDay(updatedInstant, localTz)
-      anchorView.dateLabel = formatLongDate(updatedInstant, localTz)
+      anchorView.timeLabel = formatTimeOfDay(updatedInstant, localTz, intlLocale)
+      anchorView.dateLabel = formatLongDate(updatedInstant, localTz, intlLocale)
       anchorView.isTimeAdjusted = deltaMin !== 0
       anchorView.adjustmentDeltaMinutes = deltaMin
     }
@@ -805,8 +793,8 @@ function adjustCourtTimesForLiveMatch(courtList: MatchTimeView[], localTz: strin
       const adjustedInstant = new Date(adjustedMs)
       current.sourceInstant = adjustedInstant
       current.localInstant = adjustedInstant
-      current.timeLabel = formatTimeOfDay(adjustedInstant, localTz)
-      current.dateLabel = formatLongDate(adjustedInstant, localTz)
+      current.timeLabel = formatTimeOfDay(adjustedInstant, localTz, intlLocale)
+      current.dateLabel = formatLongDate(adjustedInstant, localTz, intlLocale)
       current.isTimeAdjusted = true
       current.adjustmentDeltaMinutes = deltaMin
     }
@@ -822,14 +810,16 @@ export function buildOrderedScheduleViews(
   nowMs: number = Date.now(),
   actualStartTimes: Readonly<ActualStartTimesMap> = {},
   isManualSourceTimeZone = false,
+  locale: AppLocale = 'en',
 ): MatchTimeView[] {
+  const intlLocale = getIntlLocale(locale)
   const byCourt = new Map<string, MatchTimeView[]>()
 
   for (const match of matches) {
     const courtName = match.courtName && match.courtName.trim() !== '' ? match.courtName.trim() : 'Court TBC'
     const matchKey = getMatchKey(match, tournamentCode)
     const instant = resolveMatchScheduledInstant(match, sourceTimeZone, isManualSourceTimeZone)
-    const formattedScheduledTime = formatTimeOfDay(instant, localTz)
+    const formattedScheduledTime = formatTimeOfDay(instant, localTz, intlLocale)
     const rawActualStartMs = Object.hasOwn(actualStartTimes, matchKey) ? actualStartTimes[matchKey] : undefined
     const canShowActualStart =
       (isMatchLive(match) || isMatchFinished(match)) &&
@@ -837,9 +827,9 @@ export function buildOrderedScheduleViews(
       typeof rawActualStartMs === 'number' &&
       Number.isFinite(rawActualStartMs)
     const actualStartInstant = canShowActualStart ? new Date(rawActualStartMs) : null
-    const actualStartTimeLabel = actualStartInstant ? formatTimeOfDay(actualStartInstant, localTz) : null
+    const actualStartTimeLabel = actualStartInstant ? formatTimeOfDay(actualStartInstant, localTz, intlLocale) : null
     const displayInstant = actualStartInstant ?? instant
-    const formattedDuration = isMatchFinished(match) ? formatDurationMinutes(match.duration) : null
+    const formattedDuration = isMatchFinished(match) ? formatDurationMinutes(match.duration, intlLocale) : null
 
     const view: MatchTimeView = {
       match,
@@ -858,7 +848,7 @@ export function buildOrderedScheduleViews(
       isCalculatedStartTime: false,
       localInstant: displayInstant,
       timeLabel: actualStartTimeLabel ?? formattedScheduledTime,
-      dateLabel: formatLongDate(displayInstant, localTz),
+      dateLabel: formatLongDate(displayInstant, localTz, intlLocale),
       isTimeAdjusted: false,
       adjustmentDeltaMinutes: 0,
       liveRemainingMinutes: null,
@@ -866,7 +856,7 @@ export function buildOrderedScheduleViews(
       durationLongLabel: formattedDuration?.longLabel ?? null,
       durationIso: formattedDuration?.iso ?? null,
       oopLabel: formatOopLabel(match.oopText, sourceTimeZone, contextDate),
-      statusLabel: statusLabelFor(match),
+      statusLabel: statusLabelFor(match, locale),
       statusTone: getMatchStatusTone(match),
       countryCodes: extractMatchCountryCodes(match),
       summary: formatMatchSummary(match),
@@ -913,15 +903,15 @@ export function buildOrderedScheduleViews(
           const deltaMin = Math.round((calculatedMs - current.scheduledInstant.getTime()) / 60_000)
           current.sourceInstant = calculatedInstant
           current.localInstant = calculatedInstant
-          current.timeLabel = formatTimeOfDay(calculatedInstant, localTz)
-          current.dateLabel = formatLongDate(calculatedInstant, localTz)
+          current.timeLabel = formatTimeOfDay(calculatedInstant, localTz, intlLocale)
+          current.dateLabel = formatLongDate(calculatedInstant, localTz, intlLocale)
           current.isCalculatedStartTime = true
           current.isTimeAdjusted = deltaMin !== 0
           current.adjustmentDeltaMinutes = deltaMin
         }
       }
     }
-    adjustCourtTimesForLiveMatch(courtList, localTz, nowMs)
+    adjustCourtTimesForLiveMatch(courtList, localTz, nowMs, intlLocale)
     orderedViews.push(...courtList)
   }
 
@@ -1049,6 +1039,7 @@ export interface EvaluatePinNotificationsParams {
   previousFinishedByKey: ReadonlyMap<string, boolean>
   previousStatusByKey: ReadonlyMap<string, string>
   nowMs: number
+  locale?: AppLocale
 }
 
 /**
@@ -1063,6 +1054,7 @@ export function evaluatePinnedMatchNotifications({
   previousFinishedByKey,
   previousStatusByKey,
   nowMs,
+  locale = 'en',
 }: EvaluatePinNotificationsParams): MatchStartNotification[] {
   const notifications: MatchStartNotification[] = []
 
@@ -1080,18 +1072,18 @@ export function evaluatePinnedMatchNotifications({
         let timing: string
         if (msUntilStart > 60_000) {
           const mins = Math.ceil(msUntilStart / 60_000)
-          timing = `Starts in ${mins} min (${view.timeLabel})`
+          timing = translate(locale, 'notify.startsInMin', { minutes: mins, time: view.timeLabel })
         } else if (msUntilStart > 0) {
-          timing = `Starts in less than a minute (${view.timeLabel})`
+          timing = translate(locale, 'notify.startsLessThanMin', { time: view.timeLabel })
         } else {
-          timing = `Scheduled to start now (${view.timeLabel})`
+          timing = translate(locale, 'notify.scheduledNow', { time: view.timeLabel })
         }
         notifications.push({
           id: `${view.matchKey}:first:${nowMs}`,
           matchKey: view.matchKey,
           anchorId: view.anchorId,
           courtName: view.courtName,
-          title: `Match starting soon · ${view.courtName}`,
+          title: translate(locale, 'notify.startingSoonTitle', { court: view.courtName }),
           body: `${view.summary} — ${timing}.`,
           reason: 'first-match-schedule',
           createdAt: nowMs,
@@ -1121,8 +1113,8 @@ export function evaluatePinnedMatchNotifications({
           matchKey: view.matchKey,
           anchorId: view.anchorId,
           courtName: view.courtName,
-          title: `Up next on ${view.courtName}`,
-          body: `${view.summary} — Previous match (${prevSummary}) just finished.`,
+          title: translate(locale, 'notify.upNextTitle', { court: view.courtName }),
+          body: translate(locale, 'notify.prevFinishedBody', { summary: view.summary, prevSummary }),
           reason: 'previous-match-finished',
           createdAt: nowMs,
         })
@@ -1133,38 +1125,43 @@ export function evaluatePinnedMatchNotifications({
   return notifications
 }
 
-export function getPinnedMatchHint(view: MatchTimeView, nowMs: number): PinnedMatchHint {
+export function getPinnedMatchHint(view: MatchTimeView, nowMs: number, locale: AppLocale = 'en'): PinnedMatchHint {
   if (isMatchFinished(view.match)) {
-    return { label: 'Finished', tone: 'done' }
+    return { label: translate(locale, 'status.finished'), tone: 'done' }
   }
   if (isMatchLive(view.match)) {
     const label =
       view.liveRemainingMinutes !== null
-        ? `${view.statusLabel} · ~${view.liveRemainingMinutes}m left`
+        ? translate(locale, 'hint.liveEta', { status: view.statusLabel, minutes: view.liveRemainingMinutes })
         : view.statusLabel
     return { label, tone: 'live' }
   }
   if (view.courtOrderIndex === 0) {
     const msUntilStart = view.sourceInstant.getTime() - nowMs
     if (msUntilStart <= FIRST_MATCH_NOTIFY_LEAD_MS && msUntilStart >= -FIRST_MATCH_NOTIFY_GRACE_MS) {
-      const label = msUntilStart > 60_000 ? `Starts in ${Math.ceil(msUntilStart / 60_000)}m` : 'Starting now'
+      const label =
+        msUntilStart > 60_000
+          ? translate(locale, 'hint.startsIn', { minutes: Math.ceil(msUntilStart / 60_000) })
+          : translate(locale, 'hint.startingNow')
       return { label, tone: 'soon' }
     }
-    return { label: `1st on court · ${view.timeLabel}`, tone: 'waiting' }
+    return { label: translate(locale, 'hint.firstOnCourt', { time: view.timeLabel }), tone: 'waiting' }
   }
   if (view.previousMatch) {
     if (isMatchFinished(view.previousMatch)) {
-      return { label: 'Up next · prev finished', tone: 'soon' }
+      return { label: translate(locale, 'hint.upNextPrevFinished'), tone: 'soon' }
     }
     if (isMatchLive(view.previousMatch)) {
       return {
-        label: view.isTimeAdjusted ? `After live · Est. ${view.timeLabel}` : 'After live match',
+        label: view.isTimeAdjusted
+          ? translate(locale, 'hint.afterLiveEst', { time: view.timeLabel })
+          : translate(locale, 'hint.afterLive'),
         tone: 'waiting',
       }
     }
   }
-  const timePart = view.isTimeAdjusted ? `Est. ${view.timeLabel}` : view.timeLabel
-  return { label: `#${view.courtOrderIndex + 1} on court · ${timePart}`, tone: 'waiting' }
+  const timePart = view.isTimeAdjusted ? translate(locale, 'hint.estTime', { time: view.timeLabel }) : view.timeLabel
+  return { label: translate(locale, 'hint.nthOnCourt', { order: view.courtOrderIndex + 1, time: timePart }), tone: 'waiting' }
 }
 
 export function loadPinnedMatchKeys(): string[] {

@@ -1,3 +1,4 @@
+import { useI18n } from '../lib/i18n'
 import { getSafeReleaseUrl } from '../lib/update'
 
 interface UpdateBannerProps {
@@ -17,15 +18,16 @@ export function UpdateBanner({
   releaseUrl,
   onDismiss,
 }: UpdateBannerProps) {
+  const { t } = useI18n()
   const safeUrl = getSafeReleaseUrl(releaseUrl)
 
   return (
-    <aside className="update-banner" aria-label="Application update available">
+    <aside className="update-banner" aria-label={t('update.ariaLabel')}>
       <div className="update-banner-accent" aria-hidden="true" />
       <div className="update-banner-body">
-        <div className="update-banner-title">Update available: v{latestVersion}</div>
+        <div className="update-banner-title">{t('update.title', { version: latestVersion })}</div>
         <p className="update-banner-message">
-          You are running v{currentVersion}. A newer release is ready on GitHub.
+          {t('update.message', { current: currentVersion })}
         </p>
         <div className="update-banner-actions">
           <a
@@ -34,14 +36,14 @@ export function UpdateBanner({
             rel="noopener noreferrer"
             className="update-banner-link"
           >
-            Download update
+            {t('update.download')}
           </a>
         </div>
       </div>
       <button
         type="button"
         className="update-banner-close"
-        aria-label={`Close update notice for v${latestVersion}`}
+        aria-label={t('update.closeAria', { version: latestVersion })}
         onClick={onDismiss}
       >
         <span aria-hidden="true">×</span>

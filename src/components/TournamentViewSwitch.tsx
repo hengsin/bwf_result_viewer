@@ -1,3 +1,5 @@
+import { useI18n } from '../lib/i18n'
+
 export type TournamentViewMode = 'schedule' | 'draw'
 
 interface TournamentViewSwitchProps {
@@ -7,8 +9,10 @@ interface TournamentViewSwitchProps {
 }
 
 export function TournamentViewSwitch({ value, onChange, disabled = false }: TournamentViewSwitchProps) {
+  const { t } = useI18n()
+
   return (
-    <div className="view-mode-switch" role="group" aria-label="Tournament view">
+    <div className="view-mode-switch" role="group" aria-label={t('viewSwitch.ariaLabel')}>
       <button
         type="button"
         className={`view-mode-option${value === 'schedule' ? ' is-active' : ''}`}
@@ -35,7 +39,7 @@ export function TournamentViewSwitch({ value, onChange, disabled = false }: Tour
           <rect x="2" y="3" width="12" height="10.5" rx="1.5" />
           <path d="M5 1.75v2.25M11 1.75v2.25M2 6.5h12" />
         </svg>
-        <span>Schedule</span>
+        <span>{t('viewSwitch.schedule')}</span>
       </button>
 
       <button
@@ -63,7 +67,7 @@ export function TournamentViewSwitch({ value, onChange, disabled = false }: Tour
         >
           <path d="M2 3.5h3.5v4H2M2 8.5h3.5v4H2M5.5 5.5H9v5H5.5M9 8h5" />
         </svg>
-        <span>Draw</span>
+        <span>{t('viewSwitch.draw')}</span>
       </button>
     </div>
   )

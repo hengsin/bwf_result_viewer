@@ -1,3 +1,4 @@
+import { useI18n } from '../lib/i18n'
 import type { ResolvedTheme, ThemePreference } from '../lib/theme'
 
 interface ThemeSelectorProps {
@@ -66,12 +67,13 @@ function SystemIcon() {
 }
 
 export function ThemeSelector({ value, systemTheme, onChange }: ThemeSelectorProps) {
-  const systemLabel = systemTheme === 'dark' ? 'Dark' : 'Light'
+  const { t } = useI18n()
+  const systemLabel = systemTheme === 'dark' ? t('theme.dark') : t('theme.light')
 
   return (
     <fieldset className="control-row theme-selector">
-      <legend className="control-label">Theme</legend>
-      <div className="theme-segmented" role="radiogroup" aria-label="Color theme">
+      <legend className="control-label">{t('theme.legend')}</legend>
+      <div className="theme-segmented" role="radiogroup" aria-label={t('theme.ariaLabel')}>
         <label className={`theme-option${value === 'light' ? ' is-active' : ''}`}>
           <input
             type="radio"
@@ -81,7 +83,7 @@ export function ThemeSelector({ value, systemTheme, onChange }: ThemeSelectorPro
             onChange={() => onChange('light')}
           />
           <SunIcon />
-          <span>Light</span>
+          <span>{t('theme.light')}</span>
         </label>
 
         <label className={`theme-option${value === 'dark' ? ' is-active' : ''}`}>
@@ -93,12 +95,12 @@ export function ThemeSelector({ value, systemTheme, onChange }: ThemeSelectorPro
             onChange={() => onChange('dark')}
           />
           <MoonIcon />
-          <span>Dark</span>
+          <span>{t('theme.dark')}</span>
         </label>
 
         <label
           className={`theme-option${value === 'system' ? ' is-active' : ''}`}
-          title={`Follow system preference (currently ${systemTheme})`}
+          title={t('theme.systemTitle', { mode: systemLabel })}
         >
           <input
             type="radio"
@@ -108,7 +110,7 @@ export function ThemeSelector({ value, systemTheme, onChange }: ThemeSelectorPro
             onChange={() => onChange('system')}
           />
           <SystemIcon />
-          <span>System ({systemLabel})</span>
+          <span>{t('theme.system', { mode: systemLabel })}</span>
         </label>
       </div>
     </fieldset>

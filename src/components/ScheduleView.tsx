@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import type { MouseEvent } from 'react'
 import type { BwfPlayer, BwfTeam, DayMatch } from '../lib/bwf'
+import { translatePlaceholderTeamName, translateRoundName, useI18n } from '../lib/i18n'
 import {
   getInitialSystemNotificationPermission,
   getSystemNotificationPermission,
@@ -125,8 +126,9 @@ interface TeamDisplayProps {
 }
 
 function ServingIndicator() {
+  const { t } = useI18n()
   return (
-    <span className="serving-indicator" title="Currently serving">
+    <span className="serving-indicator" title={t('schedule.servingTitle')}>
       <svg
         className="serving-indicator-icon"
         viewBox="0 0 16 16"
@@ -147,14 +149,15 @@ function ServingIndicator() {
           strokeLinejoin="round"
         />
       </svg>
-      <span className="visually-hidden"> (Serving)</span>
+      <span className="visually-hidden">{t('schedule.servingSr')}</span>
     </span>
   )
 }
 
 function WinnerIndicator() {
+  const { t } = useI18n()
   return (
-    <span className="winner-indicator" title="Match winner">
+    <span className="winner-indicator" title={t('schedule.winnerTitle')}>
       <svg
         viewBox="0 0 16 16"
         width="14"
@@ -168,7 +171,7 @@ function WinnerIndicator() {
       >
         <path d="M3.2 8.4 6.4 11.6 12.8 4.8" />
       </svg>
-      <span className="visually-hidden"> (Winner)</span>
+      <span className="visually-hidden">{t('schedule.winnerSr')}</span>
     </span>
   )
 }
@@ -188,6 +191,7 @@ function TeamDisplay({
   onTriggerFocus,
   onTriggerBlur,
 }: TeamDisplayProps) {
+  const { locale } = useI18n()
   const players = (team.players ?? [])
     .map((player) => ({
       player,
@@ -254,7 +258,7 @@ function TeamDisplay({
     return (
       <span className={teamClassName}>
         <CountryFlag flagUrl={sharedFlagUrl} countryCode={sharedCountryCode} countryName={sharedCountryName} />
-        <span className="match-team-name">{team.teamName?.trim() || 'TBD'}</span>
+        <span className="match-team-name">{translatePlaceholderTeamName(locale, team.teamName)}</span>
         {seed ? <span className="match-seed">({seed})</span> : null}
         {isWinner ? <WinnerIndicator /> : null}
         {isServing ? <ServingIndicator /> : null}
@@ -337,6 +341,7 @@ function MatchScoreboard({
   onTriggerFocus,
   onTriggerBlur,
 }: MatchScoreboardProps) {
+  const { t } = useI18n()
   const score = match.score ?? []
   const live = isMatchLive(match)
   const finished = isMatchFinished(match)
@@ -375,7 +380,7 @@ function MatchScoreboard({
             />
 
             {score.length > 0 ? (
-              <div className="match-lane-scores" aria-label={`Team ${teamIndex} game scores`}>
+              <div className="match-lane-scores" aria-label={t('schedule.teamScoresAria', { team: teamIndex })}>
                 {score.map((set, index) => {
                   const points = teamIndex === 1 ? (set.home ?? 0) : (set.away ?? 0)
                   const oppPoints = teamIndex === 1 ? (set.away ?? 0) : (set.home ?? 0)
@@ -478,6 +483,7 @@ export function ScheduleView({
   fetchedAtMs = 0,
   onSwitchView,
 }: ScheduleViewProps) {
+  const { locale, intlLocale, t } = useI18n()
   const localTz = getBrowserTimeZone()
   const scheduleScopeKey = `${tournamentCode}:${contextDate}`
 
@@ -512,6 +518,7 @@ export function ScheduleView({
       effectiveNowMs,
       actualStartTimes,
       isManualSourceTimeZone,
+      locale,
     )
   }, [
     matches,
@@ -525,6 +532,7 @@ export function ScheduleView({
     recalcTick,
     onlyInProgress,
     selectedCountry,
+    locale,
   ])
 
   const countries = useMemo(() => buildCountryOptions(matches), [matches])
@@ -578,12 +586,12 @@ export function ScheduleView({
         anchorId: view.anchorId,
         courtName: view.courtName,
         summary: view.summary,
-        hint: getPinnedMatchHint(view, effectiveNowMs),
+        hint: getPinnedMatchHint(view, effectiveNowMs, locale),
         isVisible: visibleMatchKeySet.has(view.matchKey),
       })
     }
     return items
-  }, [allViews, pinnedKeys, effectiveNowMs, visibleMatchKeySet])
+  }, [allViews, pinnedKeys, effectiveNowMs, visibleMatchKeySet, locale])
 
   const hasPinnedInCurrentSchedule = pinnedSidebarItems.length > 0
   const shouldTickClock = hasPinnedInCurrentSchedule || hasLiveMatches
@@ -915,6 +923,7 @@ export function ScheduleView({
       previousFinishedByKey: previousFinishedByKeyRef.current,
       previousStatusByKey: previousStatusByKeyRef.current,
       nowMs: effectiveNowMs,
+      locale,
     })
 
     if (incoming.length > 0) {
@@ -929,7 +938,7 @@ export function ScheduleView({
     }
     previousFinishedByKeyRef.current = nextFinished
     previousStatusByKeyRef.current = nextStatus
-  }, [allViews, pinnedKeys, effectiveNowMs, scheduleScopeKey, dispatchStartNotifications])
+  }, [allViews, pinnedKeys, effectiveNowMs, scheduleScopeKey, dispatchStartNotifications, locale])
 
   useEffect(() => {
     let cancelled = false
@@ -1252,23 +1261,29 @@ export function ScheduleView({
       ? visibleViews[0].dateLabel
       : allViews.length > 0
         ? allViews[0].dateLabel
-        : formatLongDate(new Date(effectiveNowMs), localTz)
+        : formatLongDate(new Date(effectiveNowMs), localTz, intlLocale)
 
   const emptyMessage = useMemo(() => {
     if (allViews.length === 0) {
-      return 'No matches scheduled for this date.'
+      return t('schedule.emptyNoMatches')
     }
     if (onlyInProgress && selectedCountryOption) {
-      return `No matches for ${selectedCountryOption.name} (${selectedCountryOption.code}) are currently in progress.`
+      return t('schedule.emptyCountryLive', {
+        name: selectedCountryOption.name,
+        code: selectedCountryOption.code,
+      })
     }
     if (onlyInProgress) {
-      return 'No matches are currently in progress.'
+      return t('schedule.emptyLive')
     }
     if (selectedCountryOption) {
-      return `No matches found for ${selectedCountryOption.name} (${selectedCountryOption.code}).`
+      return t('schedule.emptyCountry', {
+        name: selectedCountryOption.name,
+        code: selectedCountryOption.code,
+      })
     }
-    return 'No matches match the active filters.'
-  }, [allViews.length, onlyInProgress, selectedCountryOption])
+    return t('schedule.emptyFilters')
+  }, [allViews.length, onlyInProgress, selectedCountryOption, t])
 
   return (
     <div className="schedule schedule--with-sidebar">
@@ -1323,16 +1338,20 @@ export function ScheduleView({
                   {totalLiveCount > 0 ? (
                     <span className="summary-pill is-live">
                       <span className="court-live-dot" aria-hidden="true" />
-                      {totalLiveCount} in progress
+                      {t('schedule.inProgressCount', { count: totalLiveCount })}
                     </span>
                   ) : null}
                   <span className="summary-pill">
                     {hasActiveFilters
-                      ? `${visibleViews.length} of ${allViews.length} matches`
-                      : `${allViews.length} ${allViews.length === 1 ? 'match' : 'matches'}`}
+                      ? t('schedule.filteredMatches', { visible: visibleViews.length, total: allViews.length })
+                      : t(allViews.length === 1 ? 'schedule.matchOne' : 'schedule.matchMany', {
+                          count: allViews.length,
+                        })}
                   </span>
                   {pinnedSidebarItems.length > 0 ? (
-                    <span className="summary-pill is-pinned">{pinnedSidebarItems.length} pinned</span>
+                    <span className="summary-pill is-pinned">
+                      {t('schedule.pinnedCount', { count: pinnedSidebarItems.length })}
+                    </span>
                   ) : null}
                 </div>
               ) : null}
@@ -1340,7 +1359,9 @@ export function ScheduleView({
           </div>
 
           <p className="schedule-timezone-note">
-            Times below are converted from <strong>{sourceTimeZone}</strong> to your local time (<strong>{localTz}</strong>).
+            {t('schedule.timezoneNoteBefore')} <strong>{sourceTimeZone}</strong> {t('schedule.timezoneNoteMiddle')}
+            <strong>{localTz}</strong>
+            {t('schedule.timezoneNoteAfter')}
           </p>
         </div>
 
@@ -1349,7 +1370,7 @@ export function ScheduleView({
             <p>{emptyMessage}</p>
             {hasActiveFilters ? (
               <button type="button" className="btn btn-secondary" onClick={handleResetFilters}>
-                Clear filters
+                {t('schedule.clearFilters')}
               </button>
             ) : null}
           </div>
@@ -1377,11 +1398,13 @@ export function ScheduleView({
                   {court.liveCount > 0 ? (
                     <span className="court-heading-live">
                       <span className="court-live-dot" aria-hidden="true" />
-                      {court.liveCount} in progress
+                      {t('schedule.inProgressCount', { count: court.liveCount })}
                     </span>
                   ) : null}
                   <span className="court-heading-count">
-                    {court.matches.length} {court.matches.length === 1 ? 'match' : 'matches'}
+                    {t(court.matches.length === 1 ? 'schedule.matchOne' : 'schedule.matchMany', {
+                      count: court.matches.length,
+                    })}
                   </span>
                 </div>
               </div>
@@ -1390,11 +1413,15 @@ export function ScheduleView({
                 {court.matches.map((view) => {
                   const { match } = view
                   const isPinned = pinnedKeys.has(view.matchKey)
-                  const pinHint = isPinned ? getPinnedMatchHint(view, effectiveNowMs) : null
+                  const pinHint = isPinned ? getPinnedMatchHint(view, effectiveNowMs, locale) : null
                   const isLive = view.statusTone === 'live'
                   const servingTeam: ServingTeam | null = isLive
                     ? (servingTeams[view.matchKey] ?? resolveServingTeamForMatch(match).servingTeam)
                     : null
+                  const rawRound = (match.roundName ?? '').trim()
+                  const roundDisplay = /^\d+$/.test(rawRound)
+                    ? t('draw.roundNum', { num: rawRound })
+                    : translateRoundName(locale, rawRound, false) || t('schedule.roundPrefix', { round: rawRound })
                   return (
                     <article
                       id={view.anchorId}
@@ -1409,40 +1436,44 @@ export function ScheduleView({
                             className="match-time-actual"
                             title={
                               view.actualStartTimeLabel !== view.scheduledTimeLabel
-                                ? `Actual start time captured when match began (scheduled: ${view.scheduledTimeLabel})`
-                                : 'Actual start time captured when match began'
+                                ? t('schedule.actualStartTitleDiff', { scheduled: view.scheduledTimeLabel })
+                                : t('schedule.actualStartTitle')
                             }
                           >
                             {view.actualStartTimeLabel !== view.scheduledTimeLabel
-                              ? `Actual · sched. ${view.scheduledTimeLabel}`
-                              : 'Actual start'}
+                              ? t('schedule.actualStartDiff', { scheduled: view.scheduledTimeLabel })
+                              : t('schedule.actualStart')}
                           </span>
                         ) : view.isCalculatedStartTime ? (
                           <span
                             className="match-time-adjusted"
                             title={
                               view.timeLabel !== view.scheduledTimeLabel
-                                ? `Calculated from previous match + duration + 8m gap (scheduled: ${view.scheduledTimeLabel})`
-                                : 'Calculated from previous match + duration + 8m gap'
+                                ? t('schedule.calcStartTitleDiff', { scheduled: view.scheduledTimeLabel })
+                                : t('schedule.calcStartTitle')
                             }
                           >
                             {view.timeLabel !== view.scheduledTimeLabel
-                              ? `Calc. · sched. ${view.scheduledTimeLabel}`
-                              : 'Calc. start'}
+                              ? t('schedule.calcStartDiff', { scheduled: view.scheduledTimeLabel })
+                              : t('schedule.calcStart')}
                           </span>
                         ) : view.isTimeAdjusted ? (
                           <span
                             className="match-time-adjusted"
-                            title={`Estimated from the current in-progress match (original schedule: ${view.scheduledTimeLabel})`}
+                            title={t('schedule.estTitle', { scheduled: view.scheduledTimeLabel })}
                           >
-                            Est. · was {view.scheduledTimeLabel}
+                            {t('schedule.estDiff', { scheduled: view.scheduledTimeLabel })}
                           </span>
                         ) : null}
                         {view.liveRemainingMinutes !== null ? (
-                          <span className="match-live-eta">~{view.liveRemainingMinutes}m left</span>
+                          <span className="match-live-eta">
+                            {t('schedule.liveEta', { minutes: view.liveRemainingMinutes })}
+                          </span>
                         ) : null}
                         <span className="match-time-date">{view.dateLabel}</span>
-                        <span className="match-order-badge">Match #{view.courtOrderIndex + 1}</span>
+                        <span className="match-order-badge">
+                          {t('schedule.matchOrder', { order: view.courtOrderIndex + 1 })}
+                        </span>
                       </div>
 
                       <div className="match-main">
@@ -1450,13 +1481,17 @@ export function ScheduleView({
                           <span className="match-event">{match.eventName}</span>
                           <span className="match-type">{match.matchTypeValue}</span>
                           {match.matchTypeNo ? <span className="match-type-no">{match.matchTypeNo}</span> : null}
-                          <span className="match-round">Round {match.roundName}</span>
+                          <span className="match-round">{roundDisplay}</span>
                           {view.durationLabel && view.durationIso ? (
                             <time
                               className="match-duration"
                               dateTime={view.durationIso}
-                              title={`Match duration: ${view.durationLongLabel ?? view.durationLabel}`}
-                              aria-label={`Match duration: ${view.durationLongLabel ?? view.durationLabel}`}
+                              title={t('schedule.matchDurationAria', {
+                                duration: view.durationLongLabel ?? view.durationLabel,
+                              })}
+                              aria-label={t('schedule.matchDurationAria', {
+                                duration: view.durationLongLabel ?? view.durationLabel,
+                              })}
                             >
                               <svg
                                 className="match-duration-icon"
@@ -1478,7 +1513,7 @@ export function ScheduleView({
                           ) : null}
                           {pinHint ? (
                             <span className={`match-pin-status tone-${pinHint.tone}`}>
-                              Pinned · {pinHint.label}
+                              {t('schedule.pinnedPrefix', { label: pinHint.label })}
                             </span>
                           ) : null}
                         </div>
@@ -1510,7 +1545,7 @@ export function ScheduleView({
                           onClick={() => handleTogglePin(view.matchKey)}
                         >
                           <PinIcon filled={isPinned} />
-                          <span>Pin</span>
+                          <span>{t('schedule.pin')}</span>
                           <span className="visually-hidden"> {view.summary}</span>
                         </button>
                       </div>

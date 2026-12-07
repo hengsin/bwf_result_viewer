@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { RefObject } from 'react'
 import type { BwfPlayer } from '../lib/bwf'
+import { translateDrawEventName, useI18n, type AppLocale } from '../lib/i18n'
 import {
   fetchPlayerProfile,
   getCachedPlayerProfile,
@@ -38,7 +39,7 @@ function deriveInitials(player: BwfPlayer, displayName: string): string {
   return displayName.slice(0, 2).toUpperCase() || '?'
 }
 
-function formatRankDate(raw: string | null): string | null {
+function formatRankDate(raw: string | null, intlLocale: string): string | null {
   if (!raw) {
     return null
   }
@@ -50,11 +51,24 @@ function formatRankDate(raw: string | null): string | null {
   if (Number.isNaN(date.getTime())) {
     return raw
   }
-  return new Intl.DateTimeFormat('en-US', {
+  return new Intl.DateTimeFormat(intlLocale, {
     month: 'short',
     year: 'numeric',
     timeZone: 'UTC',
   }).format(date)
+}
+
+function localizeProfileEventLabel(locale: AppLocale, rawEventLabel: string | null | undefined): string {
+  const trimmed = rawEventLabel?.trim() ?? ''
+  if (!trimmed) {
+    return ''
+  }
+  if (/men'?s?\s+singles|\bms\b/i.test(trimmed)) return translateDrawEventName(locale, 'MS', trimmed, false)
+  if (/women'?s?\s+singles|\bws\b/i.test(trimmed)) return translateDrawEventName(locale, 'WS', trimmed, false)
+  if (/men'?s?\s+doubles|\bmd\b/i.test(trimmed)) return translateDrawEventName(locale, 'MD', trimmed, false)
+  if (/women'?s?\s+doubles|\bwd\b/i.test(trimmed)) return translateDrawEventName(locale, 'WD', trimmed, false)
+  if (/mixed\s+doubles|\bxd\b/i.test(trimmed)) return translateDrawEventName(locale, 'XD', trimmed, false)
+  return trimmed
 }
 
 /**
@@ -68,6 +82,7 @@ export function PlayerHovercard({
   onMouseEnterCard,
   onMouseLeaveCard,
 }: PlayerHovercardProps) {
+  const { locale, intlLocale, t } = useI18n()
   const playerId = target?.player.id?.trim() ?? ''
   const eventName = target?.eventName ?? ''
   const partnerId = target?.partnerId ?? null
@@ -115,7 +130,15 @@ export function PlayerHovercard({
         profile.prizeMoney !== null),
   )
   const hasRanking = Boolean(profile && (profile.currentRank !== null || profile.highestRank !== null))
-  const highestDateLabel = formatRankDate(profile?.highestRankDate ?? null)
+  const highestDateLabel = formatRankDate(profile?.highestRankDate ?? null, intlLocale)
+  const localizedEventLabel = localizeProfileEventLabel(locale, profile?.eventLabel)
+  const localizedHand = profile?.hand
+    ? /left/i.test(profile.hand)
+      ? t('player.leftHanded')
+      : /right/i.test(profile.hand)
+        ? t('player.rightHanded')
+        : profile.hand
+    : null
 
   return (
     <div
@@ -164,24 +187,24 @@ export function PlayerHovercard({
           </div>
 
           {isLoading ? (
-            <div className="player-hovercard-loading">Loading BWF profile…</div>
+            <div className="player-hovercard-loading">{t('player.loading')}</div>
           ) : (
             <>
               {hasRanking && profile ? (
                 <div className="player-hovercard-ranking">
-                  {profile.eventLabel ? (
-                    <div className="player-hovercard-event">{profile.eventLabel}</div>
+                  {localizedEventLabel ? (
+                    <div className="player-hovercard-event">{localizedEventLabel}</div>
                   ) : null}
                   <div className="player-hovercard-ranks-row">
                     {profile.currentRank !== null ? (
                       <div className="player-hovercard-rank-box">
-                        <span className="player-hovercard-stat-label">World rank</span>
+                        <span className="player-hovercard-stat-label">{t('player.worldRank')}</span>
                         <span className="player-hovercard-rank-value">#{profile.currentRank}</span>
                       </div>
                     ) : null}
                     {profile.highestRank !== null ? (
                       <div className="player-hovercard-rank-box">
-                        <span className="player-hovercard-stat-label">Career high</span>
+                        <span className="player-hovercard-stat-label">{t('player.careerHigh')}</span>
                         <span className="player-hovercard-rank-value">
                           #{profile.highestRank}
                           {highestDateLabel ? (
@@ -198,49 +221,49 @@ export function PlayerHovercard({
                 <dl className="player-hovercard-stats">
                   {profile.age !== null ? (
                     <div className="player-hovercard-stat">
-                      <dt>Age</dt>
+                      <dt>{t('player.age')}</dt>
                       <dd>{profile.age}</dd>
                     </div>
                   ) : null}
-                  {profile.hand ? (
+                  {localizedHand ? (
                     <div className="player-hovercard-stat">
-                      <dt>Plays</dt>
-                      <dd>{profile.hand}-handed</dd>
+                      <dt>{t('player.plays')}</dt>
+                      <dd>{localizedHand}</dd>
                     </div>
                   ) : null}
                   {profile.heightCm !== null ? (
                     <div className="player-hovercard-stat">
-                      <dt>Height</dt>
-                      <dd>{profile.heightCm} cm</dd>
+                      <dt>{t('player.height')}</dt>
+                      <dd>{t('player.heightUnit', { cm: profile.heightCm })}</dd>
                     </div>
                   ) : null}
                   {profile.residence ? (
                     <div className="player-hovercard-stat">
-                      <dt>Residence</dt>
+                      <dt>{t('player.residence')}</dt>
                       <dd>{profile.residence}</dd>
                     </div>
                   ) : null}
                   {!profile.residence && profile.placeOfBirth ? (
                     <div className="player-hovercard-stat">
-                      <dt>Birthplace</dt>
+                      <dt>{t('player.birthplace')}</dt>
                       <dd>{profile.placeOfBirth}</dd>
                     </div>
                   ) : null}
                   {profile.prizeMoney ? (
                     <div className="player-hovercard-stat">
-                      <dt>Prize money</dt>
+                      <dt>{t('player.prizeMoney')}</dt>
                       <dd>${profile.prizeMoney}</dd>
                     </div>
                   ) : null}
                 </dl>
               ) : !hasRanking ? (
-                <div className="player-hovercard-empty">No additional BWF bio details available.</div>
+                <div className="player-hovercard-empty">{t('player.noBio')}</div>
               ) : null}
             </>
           )}
 
           {target.profileUrl ? (
-            <div className="player-hovercard-hint">Click name to open BWF profile</div>
+            <div className="player-hovercard-hint">{t('player.openProfileHint')}</div>
           ) : null}
         </div>
       ) : null}

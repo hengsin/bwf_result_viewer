@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef } from 'react'
+import { useI18n } from '../lib/i18n'
 import type { MatchStartNotification } from '../lib/schedule'
 
 interface NotificationToastsProps {
@@ -22,6 +23,7 @@ export function NotificationToasts({
   onDismissAll,
   onJumpToMatch,
 }: NotificationToastsProps) {
+  const { t } = useI18n()
   const trayId = useId()
   const trayRef = useRef<HTMLDivElement | null>(null)
   const liveRegionRef = useRef<HTMLDivElement | null>(null)
@@ -86,7 +88,7 @@ export function NotificationToasts({
     for (const toast of newlyAdded) {
       announcedIdsRef.current.add(toast.id)
     }
-    const announcementText = `${latest.title}. ${latest.body} Actions available`
+    const announcementText = `${latest.title}. ${latest.body} ${t('notify.actionsAvailable')}`
     const docWithNotify = document as DocumentWithAriaNotify
     if (typeof docWithNotify.ariaNotify === 'function') {
       docWithNotify.ariaNotify(announcementText, { priority: 'normal' })
@@ -99,7 +101,7 @@ export function NotificationToasts({
       }, 40)
       return () => window.clearTimeout(timerId)
     }
-  }, [toasts])
+  }, [toasts, t])
 
   const handleDismiss = (id: string, index: number) => {
     const tray = trayRef.current
@@ -134,27 +136,27 @@ export function NotificationToasts({
 
   return (
     <>
-      <p className="visually-hidden">Match alert announcements</p>
+      <p className="visually-hidden">{t('toast.srHeading')}</p>
       <div ref={liveRegionRef} className="visually-hidden" aria-live="polite" aria-atomic="true" />
 
       <div
         id={trayId}
         ref={trayRef}
         role="region"
-        aria-label="Match notifications"
+        aria-label={t('toast.regionAria')}
         className="toast-tray"
         {...({ popover: 'manual' } as Record<string, string>)}
       >
         {toasts.length > 1 ? (
           <div className="toast-tray-header">
-            <span className="toast-tray-count">{toasts.length} match alerts</span>
+            <span className="toast-tray-count">{t('toast.alertCount', { count: toasts.length })}</span>
             <button
               type="button"
               className="toast-clear-all"
               onClick={handleDismissAll}
               {...({ popovertarget: trayId, popovertargetaction: 'hide' } as Record<string, string>)}
             >
-              Dismiss all
+              {t('toast.dismissAll')}
             </button>
           </div>
         ) : null}
@@ -171,7 +173,7 @@ export function NotificationToasts({
                   className="toast-action-btn"
                   onClick={() => onJumpToMatch(toast.anchorId)}
                 >
-                  View match
+                  {t('toast.viewMatch')}
                 </button>
               </div>
             </div>
@@ -179,7 +181,7 @@ export function NotificationToasts({
               type="button"
               className="toast-close-btn"
               data-toast-close="true"
-              aria-label={`Close alert: ${toast.title}`}
+              aria-label={t('toast.closeAlert', { title: toast.title })}
               onClick={() => handleDismiss(toast.id, index)}
               {...(toasts.length === 1
                 ? ({ popovertarget: trayId, popovertargetaction: 'hide' } as Record<string, string>)
