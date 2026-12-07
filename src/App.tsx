@@ -14,6 +14,11 @@ import {
   normalizeInitialBwfUrl,
   validateBwfUrl,
 } from './lib/bwf'
+import {
+  clearTournamentDrawCache,
+  fetchTournamentDrawMatches,
+  type TournamentDrawFetchResult,
+} from './lib/draw'
 import { browserTimeZoneLabel, convertHtmlTimeText, fetchRawPageHtml } from './lib/content'
 import {
   applyThemeMeta,
@@ -38,10 +43,12 @@ import {
   type MatchScoreSnapshot,
   type ServingTeamsMap,
 } from './lib/schedule'
+import { DrawView } from './components/DrawView'
 import { WeekTournaments } from './components/WeekTournaments'
 import { ScheduleView } from './components/ScheduleView'
 import { PageView } from './components/PageView'
 import { ThemeSelector } from './components/ThemeSelector'
+import type { TournamentViewMode } from './components/TournamentViewSwitch'
 import { UpdateBanner } from './components/UpdateBanner'
 import { WeekDateSelector } from './components/WeekDateSelector'
 import {
@@ -67,7 +74,7 @@ declare global {
   }
 }
 
-const APP_TITLE = 'BWF Match Schedule'
+const APP_TITLE = 'Badminton Match Schedule'
 const DEFAULT_SOURCE_TIME_ZONE = 'Europe/Berlin'
 const DEFAULT_AUTO_REFRESH_INTERVAL_SEC = 60
 
@@ -80,7 +87,7 @@ function getInitialUrl(): string {
 }
 
 interface ContentState {
-  kind: 'schedule' | 'html'
+  kind: 'schedule' | 'draw' | 'html'
   rawHtml: string | null
   pageTitle: string | null
   matches: DayMatch[] | null
@@ -88,6 +95,9 @@ interface ContentState {
   sourceTimeZone: string
   contextDate: string
   fetchedAtMs: number
+  drawResult?: TournamentDrawFetchResult | null
+  drawDaysQueried?: number
+  drawDaysWithMatches?: number
 }
 
 export default function App() {
@@ -104,6 +114,7 @@ export default function App() {
   const [sourceTimeZone, setSourceTimeZone] = useState(DEFAULT_SOURCE_TIME_ZONE)
   const [manualTimeZoneOverride, setManualTimeZoneOverride] = useState(false)
   const [content, setContent] = useState<ContentState | null>(null)
+  const [activeView, setActiveView] = useState<TournamentViewMode>('schedule')
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
 
@@ -150,6 +161,7 @@ export default function App() {
   } | null>(null)
   const loadIdRef = useRef(0)
   const selectTournamentSeqRef = useRef(0)
+  const forceDrawRefreshRef = useRef(false)
   const urlInputRef = useRef<HTMLInputElement | null>(null)
   const urlDirtyRef = useRef(Boolean(initialValidation && !initialValidation.valid))
   const urlHasBlurredRef = useRef(Boolean(initialValidation && !initialValidation.valid))
@@ -411,7 +423,7 @@ export default function App() {
     void bridge.zoom(action)
   }, [])
 
-  const runLoad = useCallback(async (targetUrl: string) => {
+  const runLoad = useCallback(async (targetUrl: string, viewMode: TournamentViewMode) => {
     const loadId = ++loadIdRef.current
     setLoading(true)
     setError(null)
@@ -422,6 +434,41 @@ export default function App() {
         return
       }
       if (details) {
+        if (viewMode === 'draw') {
+          const forceRefresh = forceDrawRefreshRef.current
+          forceDrawRefreshRef.current = false
+          const startDate = details.tournament.start_date.slice(0, 10)
+          const drawResult = await fetchTournamentDrawMatches(details.tournament, { forceRefresh })
+          if (loadId !== loadIdRef.current) {
+            return
+          }
+
+          const currentTz = sourceTimeZoneRef.current.trim()
+          let resolvedTimeZone = normalizeTimeZone(currentTz) ?? DEFAULT_SOURCE_TIME_ZONE
+          if (!manualTimeZoneOverrideRef.current) {
+            const detected = inferTournamentTimeZone(details.tournament, drawResult.matches)
+            if (detected) {
+              resolvedTimeZone = detected
+              setSourceTimeZone(detected)
+            }
+          }
+
+          setContent({
+            kind: 'draw',
+            rawHtml: null,
+            pageTitle: null,
+            matches: drawResult.matches,
+            tournament: details.tournament,
+            sourceTimeZone: resolvedTimeZone,
+            contextDate: startDate,
+            fetchedAtMs: drawResult.fetchedAtMs,
+            drawResult,
+            drawDaysQueried: drawResult.datesQueried.length,
+            drawDaysWithMatches: drawResult.daysWithMatches,
+          })
+          return
+        }
+
         const urlDateMatch = /(\d{4}-\d{2}-\d{2})\/?$/.exec(new URL(withProtocol).pathname)?.[1]
         const startDate = details.tournament.start_date.slice(0, 10)
         const contextDate = urlDateMatch ?? startDate
@@ -638,6 +685,7 @@ export default function App() {
       }
       manualTimeZoneOverrideRef.current = false
       setManualTimeZoneOverride(false)
+      setActiveView('schedule')
       handleSubmitUrl(nextUrl)
     },
     [url, handleSubmitUrl, clearErrorAnnouncement],
@@ -698,15 +746,50 @@ export default function App() {
     [handleSubmitUrl, selectedWeek],
   )
 
+  const handleSwitchTournamentView = useCallback(
+    (nextView: TournamentViewMode) => {
+      const activeTournament = content?.tournament
+      if (!activeTournament) {
+        return
+      }
+      if (nextView === 'draw') {
+        setContent((current) =>
+          current?.tournament?.id === activeTournament.id
+            ? {
+                ...current,
+                kind: 'draw',
+                matches: null,
+                drawDaysQueried: 0,
+                drawDaysWithMatches: 0,
+              }
+            : current,
+        )
+      }
+      setActiveView(nextView)
+    },
+    [content?.tournament],
+  )
+
+  const activeTournamentCode = content?.tournament?.code ?? null
+  const handleRefreshDraw = useCallback(() => {
+    if (activeTournamentCode) {
+      clearTournamentDrawCache(activeTournamentCode)
+    }
+    forceDrawRefreshRef.current = true
+    setRefreshKey((key) => key + 1)
+  }, [activeTournamentCode])
+
   useEffect(() => {
     if (!submittedUrl.trim()) {
       return
     }
-    void runLoad(submittedUrl)
-  }, [submittedUrl, refreshKey, runLoad])
+    void runLoad(submittedUrl, activeView)
+  }, [submittedUrl, activeView, refreshKey, runLoad])
+
+  const isDrawActive = activeView === 'draw'
 
   useEffect(() => {
-    if (!autoRefresh) {
+    if (!autoRefresh || isDrawActive) {
       setSecondsUntilRefresh(null)
       return
     }
@@ -721,7 +804,7 @@ export default function App() {
       window.clearInterval(countdownId)
       window.clearInterval(refreshId)
     }
-  }, [autoRefresh, autoRefreshIntervalSec, refreshKey])
+  }, [autoRefresh, autoRefreshIntervalSec, refreshKey, isDrawActive])
 
   useEffect(() => {
     if (secondsUntilRefresh === null) {
@@ -736,6 +819,10 @@ export default function App() {
   const activeTournamentTitle = useMemo(() => {
     if (content?.kind === 'schedule') {
       return content.tournament?.name?.trim() || null
+    }
+    if (content?.kind === 'draw') {
+      const name = content.tournament?.name?.trim()
+      return name ? `${name} — Draw` : null
     }
     if (content?.kind === 'html') {
       return content.pageTitle?.trim() || null
@@ -808,7 +895,7 @@ export default function App() {
               />
             </span>
             <div className="app-header-copy">
-              <h1>BWF Match Schedule</h1>
+              <h1>Badminton Match Schedule</h1>
               <p className="app-subtitle">
                 Local time: {browserTimeZoneLabel()}
               </p>
@@ -982,9 +1069,14 @@ export default function App() {
 
       <main className="content-area">
         {loading && !content ? (
-          <div className="status-box">Loading…</div>
+          <div className="status-box draw-loading-box">
+            <progress aria-label="Loading tournament data" className="loading-spinner" />
+            <span>{isDrawActive ? 'Loading tournament draw…' : 'Loading…'}</span>
+          </div>
         ) : null}
-        {error ? <div className="status-box error-box">Failed to load: {error}</div> : null}
+        {error && content?.kind !== 'draw' ? (
+          <div className="status-box error-box">Failed to load: {error}</div>
+        ) : null}
         {content?.kind === 'schedule' && content.matches && content.tournament ? (
           <ScheduleView
             tournamentCode={content.tournament.code}
@@ -1009,12 +1101,30 @@ export default function App() {
             actualStartTimes={actualStartTimes}
             servingTeams={servingTeams}
             fetchedAtMs={content.fetchedAtMs}
+            onSwitchView={handleSwitchTournamentView}
+          />
+        ) : null}
+        {content?.kind === 'draw' && content.tournament ? (
+          <DrawView
+            key={content.tournament.code || String(content.tournament.id)}
+            tournament={content.tournament}
+            drawResult={content.drawResult ?? null}
+            matches={content.matches}
+            daysQueriedCount={content.drawDaysQueried ?? 0}
+            daysWithMatches={content.drawDaysWithMatches ?? 0}
+            loading={loading}
+            error={error}
+            sourceTimeZone={activeSourceTimeZone}
+            selectedCountry={selectedCountry}
+            onSelectedCountryChange={setSelectedCountry}
+            onRefresh={handleRefreshDraw}
+            onSwitchView={handleSwitchTournamentView}
           />
         ) : null}
         {content?.kind === 'html' && convertedHtml ? <PageView html={convertedHtml} /> : null}
         {!content && !loading && !error ? (
           <div className="status-box">
-            Choose a tournament above to view its court schedule, or open the schedule page URL input to load a BWF link directly.
+            Choose a tournament above to view its court schedule or draw, or open the schedule page URL input to load a BWF link directly.
           </div>
         ) : null}
       </main>
@@ -1024,7 +1134,12 @@ export default function App() {
       </div>
 
       <footer className="app-footer">
-        <span className="footer-note">Content is fetched live from the BWF website.</span>
+        <div className="footer-notes">
+          <span className="footer-note">Content is fetched live from the BWF website.</span>
+          <p className="footer-disclaimer">
+            This is an independent, unofficial fan project and is not affiliated with, endorsed, or sponsored by the Badminton World Federation (BWF).
+          </p>
+        </div>
         <div className="footer-meta">
           {desktopApp ? (
             <div className="footer-zoom-group" role="group" aria-label="Zoom">

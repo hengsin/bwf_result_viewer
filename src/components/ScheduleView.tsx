@@ -41,6 +41,8 @@ import type { CourtSummary, PinnedSidebarItem } from './CourtSidebar'
 import { NotificationToasts } from './NotificationToasts'
 import { PlayerHovercard } from './PlayerHovercard'
 import type { HoveredPlayerTarget } from './PlayerHovercard'
+import { TournamentViewSwitch } from './TournamentViewSwitch'
+import type { TournamentViewMode } from './TournamentViewSwitch'
 
 interface InterestDomEvent extends Event {
   source?: Element | null
@@ -448,6 +450,7 @@ interface ScheduleViewProps {
   actualStartTimes: Readonly<ActualStartTimesMap>
   servingTeams?: Readonly<ServingTeamsMap>
   fetchedAtMs?: number
+  onSwitchView?: (next: TournamentViewMode) => void
 }
 
 export function ScheduleView({
@@ -473,6 +476,7 @@ export function ScheduleView({
   actualStartTimes,
   servingTeams = {},
   fetchedAtMs = 0,
+  onSwitchView,
 }: ScheduleViewProps) {
   const localTz = getBrowserTimeZone()
   const scheduleScopeKey = `${tournamentCode}:${contextDate}`
@@ -1309,24 +1313,30 @@ export function ScheduleView({
               <p className="schedule-date">{firstDateLabel}</p>
             </div>
 
-            {allViews.length > 0 ? (
-              <div className="schedule-summary-pills">
-                {totalLiveCount > 0 ? (
-                  <span className="summary-pill is-live">
-                    <span className="court-live-dot" aria-hidden="true" />
-                    {totalLiveCount} in progress
+            <div className="schedule-header-right">
+              {onSwitchView ? (
+                <TournamentViewSwitch value="schedule" onChange={onSwitchView} />
+              ) : null}
+
+              {allViews.length > 0 ? (
+                <div className="schedule-summary-pills">
+                  {totalLiveCount > 0 ? (
+                    <span className="summary-pill is-live">
+                      <span className="court-live-dot" aria-hidden="true" />
+                      {totalLiveCount} in progress
+                    </span>
+                  ) : null}
+                  <span className="summary-pill">
+                    {hasActiveFilters
+                      ? `${visibleViews.length} of ${allViews.length} matches`
+                      : `${allViews.length} ${allViews.length === 1 ? 'match' : 'matches'}`}
                   </span>
-                ) : null}
-                <span className="summary-pill">
-                  {hasActiveFilters
-                    ? `${visibleViews.length} of ${allViews.length} matches`
-                    : `${allViews.length} ${allViews.length === 1 ? 'match' : 'matches'}`}
-                </span>
-                {pinnedSidebarItems.length > 0 ? (
-                  <span className="summary-pill is-pinned">{pinnedSidebarItems.length} pinned</span>
-                ) : null}
-              </div>
-            ) : null}
+                  {pinnedSidebarItems.length > 0 ? (
+                    <span className="summary-pill is-pinned">{pinnedSidebarItems.length} pinned</span>
+                  ) : null}
+                </div>
+              ) : null}
+            </div>
           </div>
 
           <p className="schedule-timezone-note">

@@ -387,6 +387,76 @@ export async function fetchDayMatches(tournamentCode: string, date: string): Pro
   return data
 }
 
+export interface BwfDrawListItem {
+  value: string | number
+  text: string
+  qualification?: number | boolean | null
+  size?: number | null
+  slug?: string | null
+  doubles?: boolean | null
+  type?: number | null
+}
+
+export interface BwfDrawGridCell {
+  match?: Partial<DayMatch> | null
+  [key: string]: unknown
+}
+
+export interface BwfDrawDataResponse {
+  results?: Record<string, BwfDrawGridCell> | unknown[] | null
+  matches?: Array<Partial<DayMatch>> | null
+  drawsize?: number | string | null
+  drawendcol?: number | string | null
+}
+
+/**
+ * Fetches the list of published draws (main & qualification) for a tournament by numeric `tmtId`
+ * from BWF's Extranet API. This is available as soon as draws are published, even before daily
+ * court schedules exist.
+ */
+export async function fetchTournamentDrawList(tmtId: string | number): Promise<BwfDrawListItem[]> {
+  const params = new URLSearchParams({
+    tmtId: String(tmtId),
+    tmtType: '1',
+  })
+  const res = await bwfFetch(
+    `${EXTRANET_BASE}/api/vue-tournament-draws?${params.toString()}`,
+    withBwfHeaders({ headers: { accept: 'application/json' } }),
+  )
+  if (!res.ok) {
+    throw new Error(`BWF tournament draw list request failed with status ${res.status}`)
+  }
+  const data = (await res.json()) as BwfDrawListItem[] | { results?: BwfDrawListItem[] | null }
+  if (Array.isArray(data)) {
+    return data
+  }
+  return Array.isArray(data?.results) ? data.results : []
+}
+
+/**
+ * Fetches the bracket grid (`results["col-row"]`) and flat match list (`matches`) for a single
+ * published tournament draw (`drawId`) from BWF's Extranet API.
+ */
+export async function fetchTournamentDrawData(
+  tmtId: string | number,
+  drawId: string | number,
+): Promise<BwfDrawDataResponse> {
+  const params = new URLSearchParams({
+    tmtId: String(tmtId),
+    tmtType: '1',
+    drawId: String(drawId),
+    isPara: '0',
+  })
+  const res = await bwfFetch(
+    `${EXTRANET_BASE}/api/vue-tournament-draw-data?${params.toString()}`,
+    withBwfHeaders({ headers: { accept: 'application/json' } }),
+  )
+  if (!res.ok) {
+    throw new Error(`BWF tournament draw data request failed with status ${res.status}`)
+  }
+  return (await res.json()) as BwfDrawDataResponse
+}
+
 export interface ProxyTarget {
   proxyPath: string | null
   directUrl: string
