@@ -153,11 +153,11 @@ function canonicalEventFromText(text: string | null | undefined, slug?: string |
   if (!combined) {
     return ''
   }
-  if (/\bms\b|men'?s?\s+singles/i.test(combined)) return 'MS'
-  if (/\bws\b|women'?s?\s+singles/i.test(combined)) return 'WS'
-  if (/\bmd\b|men'?s?\s+doubles/i.test(combined)) return 'MD'
-  if (/\bwd\b|women'?s?\s+doubles/i.test(combined)) return 'WD'
-  if (/\bxd\b|mixed\s+doubles/i.test(combined)) return 'XD'
+  if (/\bws\b|\bwomen'?s?\s+singles?\b/i.test(combined)) return 'WS'
+  if (/\bms\b|\bmen'?s?\s+singles?\b/i.test(combined)) return 'MS'
+  if (/\bwd\b|\bwomen'?s?\s+doubles?\b/i.test(combined)) return 'WD'
+  if (/\bmd\b|\bmen'?s?\s+doubles?\b/i.test(combined)) return 'MD'
+  if (/\bxd\b|\bmixed\s+doubles?\b/i.test(combined)) return 'XD'
   return ''
 }
 

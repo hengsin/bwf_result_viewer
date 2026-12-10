@@ -63,11 +63,11 @@ function localizeProfileEventLabel(locale: AppLocale, rawEventLabel: string | nu
   if (!trimmed) {
     return ''
   }
-  if (/men'?s?\s+singles|\bms\b/i.test(trimmed)) return translateDrawEventName(locale, 'MS', trimmed, false)
-  if (/women'?s?\s+singles|\bws\b/i.test(trimmed)) return translateDrawEventName(locale, 'WS', trimmed, false)
-  if (/men'?s?\s+doubles|\bmd\b/i.test(trimmed)) return translateDrawEventName(locale, 'MD', trimmed, false)
-  if (/women'?s?\s+doubles|\bwd\b/i.test(trimmed)) return translateDrawEventName(locale, 'WD', trimmed, false)
-  if (/mixed\s+doubles|\bxd\b/i.test(trimmed)) return translateDrawEventName(locale, 'XD', trimmed, false)
+  if (/\bwomen'?s?\s+singles?\b|\bws\b/i.test(trimmed)) return translateDrawEventName(locale, 'WS', trimmed, false)
+  if (/\bmen'?s?\s+singles?\b|\bms\b/i.test(trimmed)) return translateDrawEventName(locale, 'MS', trimmed, false)
+  if (/\bwomen'?s?\s+doubles?\b|\bwd\b/i.test(trimmed)) return translateDrawEventName(locale, 'WD', trimmed, false)
+  if (/\bmen'?s?\s+doubles?\b|\bmd\b/i.test(trimmed)) return translateDrawEventName(locale, 'MD', trimmed, false)
+  if (/\bmixed\s+doubles?\b|\bxd\b/i.test(trimmed)) return translateDrawEventName(locale, 'XD', trimmed, false)
   return trimmed
 }
 
