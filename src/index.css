@@ -1113,11 +1113,51 @@ body {
   flex-wrap: wrap;
 }
 
-.week-tournaments-title-group {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
+.week-tournaments-heading-wrap {
+  margin: 0;
+  min-width: 0;
+}
+
+.week-tournaments-toggle {
+  appearance: none;
+  border: 1px solid transparent;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px 10px;
   flex-wrap: wrap;
+  padding: 5px 10px 5px 6px;
+  margin: -5px 0 -5px -6px;
+  border-radius: var(--radius-md);
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.week-tournaments-toggle:hover {
+  background: var(--panel-subtle);
+  border-color: var(--panel-border);
+}
+
+.week-tournaments-toggle:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.week-tournaments-chevron {
+  flex: none;
+  color: var(--text-muted);
+  transition: transform 160ms ease, color 140ms ease;
+}
+
+.week-tournaments-chevron.is-expanded {
+  transform: rotate(90deg);
+}
+
+.week-tournaments-toggle:hover .week-tournaments-chevron {
+  color: var(--accent);
 }
 
 .week-tournaments-heading {
@@ -3517,6 +3557,18 @@ progress.loading-spinner.is-sm:indeterminate {
     gap: 8px;
   }
 
+  .week-tournaments-heading-wrap {
+    inline-size: 100%;
+  }
+
+  .week-tournaments-toggle {
+    inline-size: 100%;
+    min-block-size: 38px;
+    margin: 0;
+    padding: 6px 8px 6px 4px;
+    gap: 4px 8px;
+  }
+
   .week-tournaments-controls {
     inline-size: 100%;
     flex-wrap: nowrap;
@@ -3534,11 +3586,6 @@ progress.loading-spinner.is-sm:indeterminate {
     font-size: var(--text-sm);
     padding: 6px 10px;
     min-block-size: 38px;
-  }
-
-  .week-tournaments-controls .sidebar-text-btn {
-    flex: none;
-    white-space: nowrap;
   }
 
   .tournament-list {

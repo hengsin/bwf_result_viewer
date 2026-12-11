@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { FormEvent } from 'react'
 import type { DayMatch, BwfTournament, CalendarTournament } from './lib/bwf'
 import {
   applyDateToUrl,
@@ -107,17 +106,13 @@ export default function App() {
   const [initialValidation] = useState(() => (initialUrl ? validateBwfUrl(initialUrl, locale) : null))
   const [url, setUrl] = useState(initialUrl)
   const [submittedUrl, setSubmittedUrl] = useState(() => (initialValidation?.valid ? initialValidation.normalizedUrl : ''))
-  const [urlValidationError, setUrlValidationError] = useState<string | null>(() =>
-    initialValidation && !initialValidation.valid ? initialValidation.error : null,
-  )
-  const [showUrlForm, setShowUrlForm] = useState(() => Boolean(initialValidation && !initialValidation.valid))
-  const [urlAnnouncement, setUrlAnnouncement] = useState('')
   const [todayIso, setTodayIso] = useState(() => getTodayIsoDate())
   const [sourceTimeZone, setSourceTimeZone] = useState(DEFAULT_SOURCE_TIME_ZONE)
-  const [manualTimeZoneOverride, setManualTimeZoneOverride] = useState(false)
   const [content, setContent] = useState<ContentState | null>(null)
   const [activeView, setActiveView] = useState<TournamentViewMode>('schedule')
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(() =>
+    initialValidation && !initialValidation.valid ? initialValidation.error : null,
+  )
   const [loading, setLoading] = useState(false)
 
   const [refreshKey, setRefreshKey] = useState(0)
@@ -146,7 +141,6 @@ export default function App() {
   const desktopApp = isDesktopApp()
   const appVersion = getAppVersion()
 
-  const manualTimeZoneOverrideRef = useRef(false)
   const sourceTimeZoneRef = useRef(sourceTimeZone)
   const autoRefreshRef = useRef(autoRefresh)
   const autoRefreshIntervalSecRef = useRef(autoRefreshIntervalSec)
@@ -164,10 +158,6 @@ export default function App() {
   const loadIdRef = useRef(0)
   const selectTournamentSeqRef = useRef(0)
   const forceDrawRefreshRef = useRef(false)
-  const urlInputRef = useRef<HTMLInputElement | null>(null)
-  const urlDirtyRef = useRef(Boolean(initialValidation && !initialValidation.valid))
-  const urlHasBlurredRef = useRef(Boolean(initialValidation && !initialValidation.valid))
-  const announceTimerRef = useRef<number | null>(null)
 
   const weekOptions = useMemo(() => {
     void todayIso
@@ -259,31 +249,7 @@ export default function App() {
     }
   }, [])
 
-  const displayedUrlValidationError = useMemo(() => {
-    if (!urlValidationError) {
-      return null
-    }
-    const validation = validateBwfUrl(url, locale)
-    return validation.valid ? null : validation.error
-  }, [urlValidationError, url, locale])
 
-  useEffect(() => {
-    const input = urlInputRef.current
-    if (!input) {
-      return
-    }
-    const validation = validateBwfUrl(url, locale)
-    input.setCustomValidity(validation.valid ? '' : validation.error)
-  }, [url, locale])
-
-  useEffect(
-    () => () => {
-      if (announceTimerRef.current !== null) {
-        window.clearTimeout(announceTimerRef.current)
-      }
-    },
-    [],
-  )
 
   useEffect(() => {
     sourceTimeZoneRef.current = sourceTimeZone
@@ -459,12 +425,10 @@ export default function App() {
 
           const currentTz = sourceTimeZoneRef.current.trim()
           let resolvedTimeZone = normalizeTimeZone(currentTz) ?? DEFAULT_SOURCE_TIME_ZONE
-          if (!manualTimeZoneOverrideRef.current) {
-            const detected = inferTournamentTimeZone(details.tournament, drawResult.matches)
-            if (detected) {
-              resolvedTimeZone = detected
-              setSourceTimeZone(detected)
-            }
+          const detected = inferTournamentTimeZone(details.tournament, drawResult.matches)
+          if (detected) {
+            resolvedTimeZone = detected
+            setSourceTimeZone(detected)
           }
 
           setContent({
@@ -548,23 +512,21 @@ export default function App() {
 
         const currentTz = sourceTimeZoneRef.current.trim()
         let resolvedTimeZone = normalizeTimeZone(currentTz) ?? DEFAULT_SOURCE_TIME_ZONE
-        if (!manualTimeZoneOverrideRef.current) {
-          let detected = inferTournamentTimeZone(details.tournament, matches)
-          if (!detected && matches.length === 0 && startDate !== contextDate) {
-            try {
-              const fallbackMatches = await fetchDayMatches(details.tournament.code, startDate)
-              if (loadId !== loadIdRef.current) {
-                return
-              }
-              detected = inferTournamentTimeZone(details.tournament, fallbackMatches)
-            } catch {
-              // Fall back to tournament metadata or current timezone if start-date probe fails.
+        let detected = inferTournamentTimeZone(details.tournament, matches)
+        if (!detected && matches.length === 0 && startDate !== contextDate) {
+          try {
+            const fallbackMatches = await fetchDayMatches(details.tournament.code, startDate)
+            if (loadId !== loadIdRef.current) {
+              return
             }
+            detected = inferTournamentTimeZone(details.tournament, fallbackMatches)
+          } catch {
+            // Fall back to tournament metadata or current timezone if start-date probe fails.
           }
-          if (detected) {
-            resolvedTimeZone = detected
-            setSourceTimeZone(detected)
-          }
+        }
+        if (detected) {
+          resolvedTimeZone = detected
+          setSourceTimeZone(detected)
         }
 
         setContent({
@@ -606,61 +568,23 @@ export default function App() {
     }
   }, [t])
 
-  const scheduleErrorAnnouncement = useCallback(
-    (message: string) => {
-      if (announceTimerRef.current !== null) {
-        window.clearTimeout(announceTimerRef.current)
-      }
-      setUrlAnnouncement('')
-      announceTimerRef.current = window.setTimeout(() => {
-        announceTimerRef.current = null
-        setUrlAnnouncement(t('app.urlErrorAnnouncement', { message }))
-      }, 500)
-    },
-    [t],
-  )
-
-  const clearErrorAnnouncement = useCallback(() => {
-    if (announceTimerRef.current !== null) {
-      window.clearTimeout(announceTimerRef.current)
-      announceTimerRef.current = null
-    }
-    setUrlAnnouncement('')
-  }, [])
-
   const handleSubmitUrl = useCallback(
     (nextUrl: string) => {
       const validation = validateBwfUrl(nextUrl, locale)
       if (!validation.valid) {
-        urlDirtyRef.current = true
-        urlHasBlurredRef.current = true
-        clearErrorAnnouncement()
-        setUrlValidationError(validation.error)
-        setShowUrlForm(true)
-        if (urlInputRef.current) {
-          urlInputRef.current.setCustomValidity(validation.error)
-        }
-        window.requestAnimationFrame(() => {
-          urlInputRef.current?.focus()
-        })
+        setResolveTournamentError(validation.error)
         return
       }
-      clearErrorAnnouncement()
-      setUrlValidationError(null)
-      if (urlInputRef.current) {
-        urlInputRef.current.setCustomValidity('')
-      }
+      setResolveTournamentError(null)
       const normalized = validation.normalizedUrl
       if (normalized !== submittedUrl) {
-        manualTimeZoneOverrideRef.current = false
-        setManualTimeZoneOverride(false)
         setSelectedCountry('')
       }
       setUrl(normalized)
       setSubmittedUrl(normalized)
       setRefreshKey((key) => key + 1)
     },
-    [submittedUrl, clearErrorAnnouncement, locale],
+    [submittedUrl, locale],
   )
 
   const handleEnableAutoRefresh = useCallback(() => {
@@ -672,14 +596,6 @@ export default function App() {
     handleSubmitUrl(url)
   }, [handleSubmitUrl, url])
 
-  const handleUrlFormSubmit = useCallback(
-    (event: FormEvent<HTMLFormElement>) => {
-      event.preventDefault()
-      handleSubmitUrl(url)
-    },
-    [handleSubmitUrl, url],
-  )
-
   const handleSelectWeekDate = useCallback(
     (isoDate: string) => {
       const nextUrl = applyDateToUrl(url, isoDate)
@@ -687,25 +603,13 @@ export default function App() {
         const message = url.trim()
           ? t('app.urlErrorNeedValidFirst')
           : t('app.urlErrorSelectTournamentFirst')
-        urlDirtyRef.current = true
-        urlHasBlurredRef.current = true
-        clearErrorAnnouncement()
-        setUrlValidationError(message)
-        setShowUrlForm(true)
-        if (urlInputRef.current) {
-          urlInputRef.current.setCustomValidity(message)
-        }
-        window.requestAnimationFrame(() => {
-          urlInputRef.current?.focus()
-        })
+        setResolveTournamentError(message)
         return
       }
-      manualTimeZoneOverrideRef.current = false
-      setManualTimeZoneOverride(false)
       setActiveView('schedule')
       handleSubmitUrl(nextUrl)
     },
-    [url, handleSubmitUrl, clearErrorAnnouncement, t],
+    [url, handleSubmitUrl, t],
   )
 
   const handleSelectWeek = useCallback((key: string) => {
@@ -866,37 +770,7 @@ export default function App() {
     return convertHtmlTimeText(content.rawHtml, activeSourceTimeZone, content.contextDate)
   }, [content, activeSourceTimeZone])
 
-  const timezoneSuggestions = [
-    'Europe/Berlin',
-    'Europe/London',
-    'Europe/Paris',
-    'Europe/Madrid',
-    'Europe/Amsterdam',
-    'Europe/Copenhagen',
-    'Europe/Zurich',
-    'Europe/Helsinki',
-    'Africa/Algiers',
-    'Africa/Cairo',
-    'Asia/Kolkata',
-    'Asia/Dubai',
-    'Asia/Bangkok',
-    'Asia/Jakarta',
-    'Asia/Kuala_Lumpur',
-    'Asia/Singapore',
-    'Asia/Tokyo',
-    'Asia/Seoul',
-    'Asia/Shanghai',
-    'Asia/Hong_Kong',
-    'Asia/Taipei',
-    'Australia/Sydney',
-    'Australia/Melbourne',
-    'Pacific/Auckland',
-    'America/New_York',
-    'America/Chicago',
-    'America/Denver',
-    'America/Los_Angeles',
-    'UTC',
-  ]
+
 
   return (
     <div className="app">
@@ -950,142 +824,6 @@ export default function App() {
           }}
           onRetryLoad={handleRetryCalendar}
         />
-
-        <div className="controls-secondary-grid">
-          <div className="control-row">
-            <label className="control-label" htmlFor="bwf-source-tz-input">
-              {t('app.sourceTimezone')}
-            </label>
-            <input
-              id="bwf-source-tz-input"
-              className="tz-input"
-              type="text"
-              list="bwf-timezone-suggestions"
-              value={sourceTimeZone}
-              onChange={(event) => {
-                manualTimeZoneOverrideRef.current = true
-                setManualTimeZoneOverride(true)
-                setSourceTimeZone(event.target.value)
-              }}
-              placeholder={t('app.sourceTimezonePlaceholder')}
-            />
-            <datalist id="bwf-timezone-suggestions">
-              {timezoneSuggestions.map((tz) => (
-                <option key={tz} value={tz} />
-              ))}
-            </datalist>
-          </div>
-
-          <button
-            type="button"
-            className="sidebar-text-btn controls-url-toggle"
-            aria-expanded={showUrlForm}
-            aria-controls="bwf-url-form"
-            onClick={() => {
-              setShowUrlForm((current) => {
-                const next = !current
-                if (next) {
-                  window.requestAnimationFrame(() => {
-                    urlInputRef.current?.focus()
-                  })
-                }
-                return next
-              })
-            }}
-          >
-            {showUrlForm ? t('app.hideUrlForm') : t('app.showUrlForm')}
-          </button>
-        </div>
-
-        <form
-          id="bwf-url-form"
-          className="control-row controls-url-form"
-          onSubmit={handleUrlFormSubmit}
-          noValidate
-          hidden={!showUrlForm}
-        >
-          <div className="control-label-row">
-            <label className="control-label" htmlFor="bwf-url-input">
-              {t('app.urlLabel')}
-            </label>
-            <span id="bwf-url-hint" className="control-hint">
-              {t('app.urlHintPrefix')} <code>YYYY-MM-DD</code> {t('app.urlHintMiddle')}{' '}
-              <code>.../results/{todayIso}</code>
-              {t('app.urlHintSuffix')}
-            </span>
-          </div>
-          <div className="control-input-row">
-            <input
-              ref={urlInputRef}
-              id="bwf-url-input"
-              name="bwfUrl"
-              className={`url-input${displayedUrlValidationError ? ' user-invalid-fallback' : ''}`}
-              type="text"
-              inputMode="url"
-              autoComplete="url"
-              autoCorrect="off"
-              autoCapitalize="none"
-              enterKeyHint="go"
-              required
-              value={url}
-              placeholder={`https://bwfworldtour.bwfbadminton.com/tournament/.../results/${todayIso}`}
-              aria-invalid={displayedUrlValidationError ? 'true' : 'false'}
-              aria-describedby={displayedUrlValidationError ? 'bwf-url-hint bwf-url-error' : 'bwf-url-hint'}
-              onChange={(event) => {
-                const nextValue = event.target.value
-                manualTimeZoneOverrideRef.current = false
-                setManualTimeZoneOverride(false)
-                urlDirtyRef.current = true
-                setUrl(nextValue)
-                const validation = validateBwfUrl(nextValue, locale)
-                if (validation.valid) {
-                  event.currentTarget.setCustomValidity('')
-                  setUrlValidationError(null)
-                  clearErrorAnnouncement()
-                } else {
-                  event.currentTarget.setCustomValidity(validation.error)
-                  if (urlHasBlurredRef.current) {
-                    setUrlValidationError(validation.error)
-                  }
-                }
-              }}
-              onBlur={(event) => {
-                urlHasBlurredRef.current = true
-                if (!urlDirtyRef.current) {
-                  return
-                }
-                const validation = validateBwfUrl(event.currentTarget.value, locale)
-                if (validation.valid) {
-                  event.currentTarget.setCustomValidity('')
-                  setUrlValidationError(null)
-                  clearErrorAnnouncement()
-                } else {
-                  event.currentTarget.setCustomValidity(validation.error)
-                  setUrlValidationError(validation.error)
-                  scheduleErrorAnnouncement(validation.error)
-                }
-              }}
-              spellCheck={false}
-            />
-            <button type="submit" className="btn" disabled={loading}>
-              {t('app.refresh')}
-            </button>
-          </div>
-          <div id="bwf-url-error" className="control-error" hidden={!displayedUrlValidationError}>
-            <svg
-              className="control-error-icon"
-              viewBox="0 0 16 16"
-              width="15"
-              height="15"
-              role="img"
-              aria-label={t('app.errorLabel')}
-              fill="currentColor"
-            >
-              <path d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM7.25 4.5a.75.75 0 0 1 1.5 0v4a.75.75 0 0 1-1.5 0v-4ZM8 11.75a.875.875 0 1 1 0-1.75.875.875 0 0 1 0 1.75Z" />
-            </svg>
-            <span>{displayedUrlValidationError}</span>
-          </div>
-        </form>
       </section>
 
       <main className="content-area">
@@ -1105,7 +843,7 @@ export default function App() {
             venue={[content.tournament.venue_name, content.tournament.venue_address1].filter(Boolean).join(', ')}
             contextDate={content.contextDate}
             sourceTimeZone={activeSourceTimeZone}
-            isManualSourceTimeZone={manualTimeZoneOverride}
+            isManualSourceTimeZone={false}
             matches={content.matches}
             onlyInProgress={onlyInProgress}
             onOnlyInProgressChange={setOnlyInProgress}
@@ -1147,10 +885,6 @@ export default function App() {
           <div className="status-box">{t('app.emptyChoosePrompt')}</div>
         ) : null}
       </main>
-
-      <div className="visually-hidden" aria-live="polite">
-        {urlAnnouncement}
-      </div>
 
       <footer className="app-footer">
         <div className="footer-notes">
