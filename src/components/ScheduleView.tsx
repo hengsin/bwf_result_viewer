@@ -9,7 +9,8 @@ import {
   showSystemNotification,
 } from '../lib/notifications'
 import type { SystemNotificationPermission } from '../lib/notifications'
-import { fetchPlayerProfile, getPlayerProfileUrl } from '../lib/playerProfile'
+import { getPlayerProfileUrl } from '../lib/playerProfile'
+import { usePlayerHovercard } from '../lib/usePlayerHovercard'
 import { formatLongDate, getBrowserTimeZone } from '../lib/time'
 import {
   buildCountryOptions,
@@ -45,10 +46,6 @@ import type { HoveredPlayerTarget } from './PlayerHovercard'
 import { TournamentViewSwitch } from './TournamentViewSwitch'
 import type { TournamentViewMode } from './TournamentViewSwitch'
 
-interface InterestDomEvent extends Event {
-  source?: Element | null
-}
-
 function buildPlayerTarget(
   matchKey: string,
   teamIndex: 1 | 2,
@@ -71,10 +68,9 @@ interface PlayerTriggerProps {
   name: string
   hovercardId: string
   isActive: boolean
-  onTriggerIntent: (target: HoveredPlayerTarget, el: HTMLAnchorElement) => void
-  onTriggerLeave: (triggerKey: string) => void
-  onTriggerFocus: (target: HoveredPlayerTarget, el: HTMLAnchorElement) => void
-  onTriggerBlur: (triggerKey: string) => void
+  onTriggerPointerEnter: (target: HoveredPlayerTarget, el: HTMLElement, pointerType: string) => void
+  onTriggerPointerLeave: (triggerKey: string, pointerType: string) => void
+  onTriggerClick: (target: HoveredPlayerTarget, el: HTMLElement) => void
 }
 
 function PlayerTrigger({
@@ -82,30 +78,27 @@ function PlayerTrigger({
   name,
   hovercardId,
   isActive,
-  onTriggerIntent,
-  onTriggerLeave,
-  onTriggerFocus,
-  onTriggerBlur,
+  onTriggerPointerEnter,
+  onTriggerPointerLeave,
+  onTriggerClick,
 }: PlayerTriggerProps) {
   if (!target.profileUrl) {
     return <span className="match-team-name">{name}</span>
   }
   return (
-    <a
-      href={target.profileUrl}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="match-team-name player-trigger"
+    <button
+      type="button"
+      className={`match-team-name player-trigger${isActive ? ' is-active' : ''}`}
       data-player-trigger={target.triggerKey}
-      aria-describedby={isActive ? hovercardId : undefined}
-      {...({ interestfor: hovercardId } as Record<string, string>)}
-      onMouseEnter={(event) => onTriggerIntent(target, event.currentTarget)}
-      onMouseLeave={() => onTriggerLeave(target.triggerKey)}
-      onFocus={(event) => onTriggerFocus(target, event.currentTarget)}
-      onBlur={() => onTriggerBlur(target.triggerKey)}
+      aria-haspopup="dialog"
+      aria-expanded={isActive}
+      aria-controls={isActive ? hovercardId : undefined}
+      onPointerEnter={(event) => onTriggerPointerEnter(target, event.currentTarget, event.pointerType)}
+      onPointerLeave={(event) => onTriggerPointerLeave(target.triggerKey, event.pointerType)}
+      onClick={(event) => onTriggerClick(target, event.currentTarget)}
     >
       {name}
-    </a>
+    </button>
   )
 }
 
@@ -119,10 +112,9 @@ interface TeamDisplayProps {
   isServing: boolean
   hovercardId: string
   activeTriggerKey: string | null
-  onTriggerIntent: (target: HoveredPlayerTarget, el: HTMLAnchorElement) => void
-  onTriggerLeave: (triggerKey: string) => void
-  onTriggerFocus: (target: HoveredPlayerTarget, el: HTMLAnchorElement) => void
-  onTriggerBlur: (triggerKey: string) => void
+  onTriggerPointerEnter: (target: HoveredPlayerTarget, el: HTMLElement, pointerType: string) => void
+  onTriggerPointerLeave: (triggerKey: string, pointerType: string) => void
+  onTriggerClick: (target: HoveredPlayerTarget, el: HTMLElement) => void
 }
 
 function ServingIndicator() {
@@ -186,10 +178,9 @@ function TeamDisplay({
   isServing,
   hovercardId,
   activeTriggerKey,
-  onTriggerIntent,
-  onTriggerLeave,
-  onTriggerFocus,
-  onTriggerBlur,
+  onTriggerPointerEnter,
+  onTriggerPointerLeave,
+  onTriggerClick,
 }: TeamDisplayProps) {
   const { locale } = useI18n()
   const players = (team.players ?? [])
@@ -230,10 +221,9 @@ function TeamDisplay({
                 name={name}
                 hovercardId={hovercardId}
                 isActive={activeTriggerKey === target.triggerKey}
-                onTriggerIntent={onTriggerIntent}
-                onTriggerLeave={onTriggerLeave}
-                onTriggerFocus={onTriggerFocus}
-                onTriggerBlur={onTriggerBlur}
+                onTriggerPointerEnter={onTriggerPointerEnter}
+                onTriggerPointerLeave={onTriggerPointerLeave}
+                onTriggerClick={onTriggerClick}
               />
             </span>
           )
@@ -284,10 +274,9 @@ function TeamDisplay({
               name={name}
               hovercardId={hovercardId}
               isActive={activeTriggerKey === target.triggerKey}
-              onTriggerIntent={onTriggerIntent}
-              onTriggerLeave={onTriggerLeave}
-              onTriggerFocus={onTriggerFocus}
-              onTriggerBlur={onTriggerBlur}
+              onTriggerPointerEnter={onTriggerPointerEnter}
+              onTriggerPointerLeave={onTriggerPointerLeave}
+              onTriggerClick={onTriggerClick}
             />
           </span>
         )
@@ -324,10 +313,9 @@ interface MatchScoreboardProps {
   servingTeam: ServingTeam | null
   hovercardId: string
   activeTriggerKey: string | null
-  onTriggerIntent: (target: HoveredPlayerTarget, el: HTMLAnchorElement) => void
-  onTriggerLeave: (triggerKey: string) => void
-  onTriggerFocus: (target: HoveredPlayerTarget, el: HTMLAnchorElement) => void
-  onTriggerBlur: (triggerKey: string) => void
+  onTriggerPointerEnter: (target: HoveredPlayerTarget, el: HTMLElement, pointerType: string) => void
+  onTriggerPointerLeave: (triggerKey: string, pointerType: string) => void
+  onTriggerClick: (target: HoveredPlayerTarget, el: HTMLElement) => void
 }
 
 function MatchScoreboard({
@@ -336,10 +324,9 @@ function MatchScoreboard({
   servingTeam,
   hovercardId,
   activeTriggerKey,
-  onTriggerIntent,
-  onTriggerLeave,
-  onTriggerFocus,
-  onTriggerBlur,
+  onTriggerPointerEnter,
+  onTriggerPointerLeave,
+  onTriggerClick,
 }: MatchScoreboardProps) {
   const { t } = useI18n()
   const score = match.score ?? []
@@ -373,10 +360,9 @@ function MatchScoreboard({
               isServing={isServing}
               hovercardId={hovercardId}
               activeTriggerKey={activeTriggerKey}
-              onTriggerIntent={onTriggerIntent}
-              onTriggerLeave={onTriggerLeave}
-              onTriggerFocus={onTriggerFocus}
-              onTriggerBlur={onTriggerBlur}
+              onTriggerPointerEnter={onTriggerPointerEnter}
+              onTriggerPointerLeave={onTriggerPointerLeave}
+              onTriggerClick={onTriggerClick}
             />
 
             {score.length > 0 ? (
@@ -606,283 +592,21 @@ export function ScheduleView({
     return () => window.clearInterval(timerId)
   }, [shouldTickClock])
 
-  const hovercardId = useId()
-  const hovercardRef = useRef<HTMLDivElement | null>(null)
-  const [hoveredTarget, setHoveredTarget] = useState<HoveredPlayerTarget | null>(null)
-  const [fallbackPosition, setFallbackPosition] = useState<{ top: number; left: number } | null>(null)
-  const hoveredTargetRef = useRef<HoveredPlayerTarget | null>(null)
-  const targetsByKeyRef = useRef<Map<string, HoveredPlayerTarget>>(new Map())
-  const openTimerRef = useRef<number | null>(null)
-  const closeTimerRef = useRef<number | null>(null)
-  const prefetchTimerRef = useRef<number | null>(null)
+  const [showTimezoneInfo, setShowTimezoneInfo] = useState(false)
+  const timezoneNoteId = useId()
 
-  const supportsInterestFor =
-    typeof HTMLAnchorElement !== 'undefined' && 'interestForElement' in HTMLAnchorElement.prototype
-  const supportsAnchorPos =
-    typeof CSS !== 'undefined' &&
-    typeof CSS.supports === 'function' &&
-    CSS.supports('position-area: block-end')
-
-  useEffect(() => {
-    hoveredTargetRef.current = hoveredTarget
-  }, [hoveredTarget])
-
-  const playerTargetsMap = useMemo(() => {
-    const map = new Map<string, HoveredPlayerTarget>()
-    for (const view of visibleViews) {
-      const registerTeam = (team: BwfTeam, teamIndex: 1 | 2) => {
-        const players = (team.players ?? []).filter((p) => playerDisplayName(p) !== '')
-        players.forEach((player, index) => {
-          const partner = players.length === 2 ? players[index === 0 ? 1 : 0] : null
-          const target = buildPlayerTarget(
-            view.matchKey,
-            teamIndex,
-            index,
-            player,
-            partner,
-            view.match.eventName,
-          )
-          map.set(target.triggerKey, target)
-        })
-      }
-      registerTeam(view.match.team1, 1)
-      registerTeam(view.match.team2, 2)
-    }
-    return map
-  }, [visibleViews])
-
-  useEffect(() => {
-    targetsByKeyRef.current = playerTargetsMap
-  }, [playerTargetsMap])
-
-  const clearHoverTimers = useCallback(() => {
-    if (openTimerRef.current !== null) {
-      window.clearTimeout(openTimerRef.current)
-      openTimerRef.current = null
-    }
-    if (closeTimerRef.current !== null) {
-      window.clearTimeout(closeTimerRef.current)
-      closeTimerRef.current = null
-    }
-    if (prefetchTimerRef.current !== null) {
-      window.clearTimeout(prefetchTimerRef.current)
-      prefetchTimerRef.current = null
-    }
-  }, [])
-
-  const hideFallbackPopover = useCallback(() => {
-    const card = hovercardRef.current
-    setHoveredTarget(null)
-    setFallbackPosition(null)
-    if (!card) {
-      return
-    }
-    const supportsPopover =
-      typeof HTMLElement !== 'undefined' &&
-      Object.hasOwn(HTMLElement.prototype, 'popover') &&
-      typeof card.hidePopover === 'function'
-    if (supportsPopover) {
-      if (card.matches(':popover-open')) {
-        try {
-          card.hidePopover()
-        } catch {
-          // Ignore if already closed.
-        }
-      }
-    }
-    card.classList.remove(':popover-open')
-  }, [])
-
-  const showFallbackPopover = useCallback(
-    (target: HoveredPlayerTarget, triggerEl: HTMLAnchorElement) => {
-      const card = hovercardRef.current
-      if (!card) {
-        return
-      }
-      setHoveredTarget(target)
-
-      if (!supportsAnchorPos) {
-        const rect = triggerEl.getBoundingClientRect()
-        const cardWidth = 310
-        const margin = 12
-        const maxLeft = Math.max(margin, window.innerWidth - cardWidth - margin)
-        const left = Math.min(Math.max(margin, rect.left), maxLeft)
-        const preferBelow = rect.bottom + 240 <= window.innerHeight || rect.top < 240
-        const top = preferBelow ? rect.bottom + 8 : Math.max(margin, rect.top - 220)
-        setFallbackPosition({ top, left })
-      } else {
-        setFallbackPosition(null)
-      }
-
-      const supportsPopover =
-        typeof HTMLElement !== 'undefined' &&
-        Object.hasOwn(HTMLElement.prototype, 'popover') &&
-        typeof card.showPopover === 'function'
-      if (supportsPopover) {
-        try {
-          ;(card as HTMLElement & { showPopover: (opts?: { source?: HTMLElement }) => void }).showPopover({
-            source: triggerEl,
-          })
-        } catch {
-          try {
-            card.showPopover()
-          } catch {
-            card.classList.add(':popover-open')
-          }
-        }
-      } else {
-        card.classList.add(':popover-open')
-      }
-    },
-    [supportsAnchorPos],
-  )
-
-  useEffect(() => {
-    const card = hovercardRef.current
-    if (!card) {
-      return
-    }
-
-    const handleInterest = (event: Event) => {
-      const source = (event as InterestDomEvent).source
-      const key = source instanceof HTMLElement ? source.dataset.playerTrigger : undefined
-      if (!key) {
-        return
-      }
-      const target = targetsByKeyRef.current.get(key) ?? null
-      setHoveredTarget(target)
-    }
-
-    const handleToggle = (event: Event) => {
-      const toggleEvent = event as ToggleEvent
-      if (toggleEvent.newState === 'closed') {
-        setHoveredTarget(null)
-        setFallbackPosition(null)
-      }
-    }
-
-    card.addEventListener('interest', handleInterest)
-    card.addEventListener('toggle', handleToggle)
-    return () => {
-      card.removeEventListener('interest', handleInterest)
-      card.removeEventListener('toggle', handleToggle)
-    }
-  }, [])
-
-  useEffect(() => {
-    if (supportsInterestFor) {
-      return
-    }
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && hoveredTargetRef.current) {
-        clearHoverTimers()
-        hideFallbackPopover()
-      }
-    }
-    document.addEventListener('keydown', handleKeyDown)
-    return () => {
-      document.removeEventListener('keydown', handleKeyDown)
-    }
-  }, [supportsInterestFor, clearHoverTimers, hideFallbackPopover])
-
-  useEffect(() => () => clearHoverTimers(), [clearHoverTimers])
-
-  const handleTriggerIntent = useCallback(
-    (target: HoveredPlayerTarget, el: HTMLAnchorElement) => {
-      if (prefetchTimerRef.current !== null) {
-        window.clearTimeout(prefetchTimerRef.current)
-      }
-      prefetchTimerRef.current = window.setTimeout(() => {
-        prefetchTimerRef.current = null
-        void fetchPlayerProfile(target.player, target.eventName, target.partnerId)
-      }, 80)
-
-      if (supportsInterestFor) {
-        return
-      }
-      if (closeTimerRef.current !== null) {
-        window.clearTimeout(closeTimerRef.current)
-        closeTimerRef.current = null
-      }
-      if (openTimerRef.current !== null) {
-        window.clearTimeout(openTimerRef.current)
-      }
-      const delay = hoveredTargetRef.current ? 0 : 180
-      openTimerRef.current = window.setTimeout(() => {
-        openTimerRef.current = null
-        showFallbackPopover(target, el)
-      }, delay)
-    },
-    [supportsInterestFor, showFallbackPopover],
-  )
-
-  const handleTriggerFocus = useCallback(
-    (target: HoveredPlayerTarget, el: HTMLAnchorElement) => {
-      void fetchPlayerProfile(target.player, target.eventName, target.partnerId)
-      if (supportsInterestFor) {
-        return
-      }
-      if (closeTimerRef.current !== null) {
-        window.clearTimeout(closeTimerRef.current)
-        closeTimerRef.current = null
-      }
-      if (openTimerRef.current !== null) {
-        window.clearTimeout(openTimerRef.current)
-        openTimerRef.current = null
-      }
-      showFallbackPopover(target, el)
-    },
-    [supportsInterestFor, showFallbackPopover],
-  )
-
-  const handleTriggerLeave = useCallback(
-    (triggerKey: string) => {
-      if (prefetchTimerRef.current !== null) {
-        window.clearTimeout(prefetchTimerRef.current)
-        prefetchTimerRef.current = null
-      }
-      if (supportsInterestFor) {
-        return
-      }
-      if (openTimerRef.current !== null) {
-        window.clearTimeout(openTimerRef.current)
-        openTimerRef.current = null
-      }
-      if (closeTimerRef.current !== null) {
-        window.clearTimeout(closeTimerRef.current)
-      }
-      closeTimerRef.current = window.setTimeout(() => {
-        closeTimerRef.current = null
-        if (hoveredTargetRef.current?.triggerKey === triggerKey) {
-          hideFallbackPopover()
-        }
-      }, 140)
-    },
-    [supportsInterestFor, hideFallbackPopover],
-  )
-
-  const handleHovercardMouseEnter = useCallback(() => {
-    if (supportsInterestFor) {
-      return
-    }
-    if (closeTimerRef.current !== null) {
-      window.clearTimeout(closeTimerRef.current)
-      closeTimerRef.current = null
-    }
-  }, [supportsInterestFor])
-
-  const handleHovercardMouseLeave = useCallback(() => {
-    if (supportsInterestFor) {
-      return
-    }
-    if (closeTimerRef.current !== null) {
-      window.clearTimeout(closeTimerRef.current)
-    }
-    closeTimerRef.current = window.setTimeout(() => {
-      closeTimerRef.current = null
-      hideFallbackPopover()
-    }, 140)
-  }, [supportsInterestFor, hideFallbackPopover])
+  const {
+    hovercardId,
+    hovercardRef,
+    hoveredTarget,
+    fallbackPosition,
+    handleTriggerPointerEnter,
+    handleTriggerPointerLeave,
+    handleTriggerClick,
+    handleHovercardMouseEnter,
+    handleHovercardMouseLeave,
+    handleCloseCard,
+  } = usePlayerHovercard()
 
   const dispatchStartNotifications = useCallback(
     (incoming: MatchStartNotification[]) => {
@@ -1329,11 +1053,38 @@ export function ScheduleView({
             </div>
 
             <div className="schedule-header-right">
-              {onSwitchView ? (
-                <TournamentViewSwitch value="schedule" onChange={onSwitchView} />
-              ) : null}
+              <div className="schedule-header-controls">
+                {onSwitchView ? (
+                  <TournamentViewSwitch value="schedule" onChange={onSwitchView} />
+                ) : null}
+                <button
+                  type="button"
+                  className={`header-info-btn${showTimezoneInfo ? ' is-active' : ''}`}
+                  aria-expanded={showTimezoneInfo}
+                  aria-controls={timezoneNoteId}
+                  aria-label={t('schedule.timezoneInfoLabel')}
+                  title={t('schedule.timezoneInfoLabel')}
+                  onClick={() => setShowTimezoneInfo((current) => !current)}
+                >
+                  <svg
+                    viewBox="0 0 16 16"
+                    width="15"
+                    height="15"
+                    aria-hidden="true"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.6"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <circle cx="8" cy="8" r="6.25" />
+                    <path d="M8 7.25v3.5" />
+                    <circle cx="8" cy="4.9" r="0.6" fill="currentColor" stroke="none" />
+                  </svg>
+                </button>
+              </div>
 
-              {allViews.length > 0 ? (
+              {totalLiveCount > 0 || pinnedSidebarItems.length > 0 ? (
                 <div className="schedule-summary-pills">
                   {totalLiveCount > 0 ? (
                     <span className="summary-pill is-live">
@@ -1341,13 +1092,6 @@ export function ScheduleView({
                       {t('schedule.inProgressCount', { count: totalLiveCount })}
                     </span>
                   ) : null}
-                  <span className="summary-pill">
-                    {hasActiveFilters
-                      ? t('schedule.filteredMatches', { visible: visibleViews.length, total: allViews.length })
-                      : t(allViews.length === 1 ? 'schedule.matchOne' : 'schedule.matchMany', {
-                          count: allViews.length,
-                        })}
-                  </span>
                   {pinnedSidebarItems.length > 0 ? (
                     <span className="summary-pill is-pinned">
                       {t('schedule.pinnedCount', { count: pinnedSidebarItems.length })}
@@ -1358,11 +1102,13 @@ export function ScheduleView({
             </div>
           </div>
 
-          <p className="schedule-timezone-note">
-            {t('schedule.timezoneNoteBefore')} <strong>{sourceTimeZone}</strong> {t('schedule.timezoneNoteMiddle')}
-            <strong>{localTz}</strong>
-            {t('schedule.timezoneNoteAfter')}
-          </p>
+          {showTimezoneInfo ? (
+            <p id={timezoneNoteId} className="schedule-timezone-note">
+              {t('schedule.timezoneNoteBefore')} <strong>{sourceTimeZone}</strong> {t('schedule.timezoneNoteMiddle')}
+              <strong>{localTz}</strong>
+              {t('schedule.timezoneNoteAfter')}
+            </p>
+          ) : null}
         </div>
 
         {courts.length === 0 ? (
@@ -1524,10 +1270,9 @@ export function ScheduleView({
                           servingTeam={servingTeam}
                           hovercardId={hovercardId}
                           activeTriggerKey={hoveredTarget?.triggerKey ?? null}
-                          onTriggerIntent={handleTriggerIntent}
-                          onTriggerLeave={handleTriggerLeave}
-                          onTriggerFocus={handleTriggerFocus}
-                          onTriggerBlur={handleTriggerLeave}
+                          onTriggerPointerEnter={handleTriggerPointerEnter}
+                          onTriggerPointerLeave={handleTriggerPointerLeave}
+                          onTriggerClick={handleTriggerClick}
                         />
 
                         {view.oopLabel ? <div className="match-schedule">{view.oopLabel}</div> : null}
@@ -1572,6 +1317,7 @@ export function ScheduleView({
         fallbackPosition={fallbackPosition}
         onMouseEnterCard={handleHovercardMouseEnter}
         onMouseLeaveCard={handleHovercardMouseLeave}
+        onCloseCard={handleCloseCard}
       />
     </div>
   )

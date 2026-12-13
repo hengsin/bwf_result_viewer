@@ -1120,25 +1120,29 @@ body {
 
 .week-tournaments-toggle {
   appearance: none;
-  border: 1px solid transparent;
-  background: transparent;
+  border: 1px solid var(--panel-border-strong);
+  background: var(--panel-subtle);
   color: inherit;
   font: inherit;
   text-align: left;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
-  gap: 8px 10px;
+  justify-content: space-between;
+  gap: 8px 14px;
   flex-wrap: wrap;
-  padding: 5px 10px 5px 6px;
-  margin: -5px 0 -5px -6px;
+  min-block-size: 38px;
+  padding: 6px 10px 6px 12px;
   border-radius: var(--radius-md);
-  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out);
 }
 
 .week-tournaments-toggle:hover {
-  background: var(--panel-subtle);
-  border-color: var(--panel-border);
+  background: var(--accent-bg);
+  border-color: var(--accent-border);
 }
 
 .week-tournaments-toggle:focus-visible {
@@ -1146,22 +1150,52 @@ body {
   outline-offset: 2px;
 }
 
+.week-tournaments-toggle-info {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px 10px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.week-tournaments-toggle-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-bg);
+  border: 1px solid var(--accent-border);
+  color: var(--accent-text);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  flex: none;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
+}
+
+.week-tournaments-toggle:hover .week-tournaments-toggle-action {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-on-solid, #ffffff);
+}
+
 .week-tournaments-chevron {
   flex: none;
-  color: var(--text-muted);
-  transition: transform 160ms ease, color 140ms ease;
+  transition: transform 160ms var(--ease-out);
 }
 
 .week-tournaments-chevron.is-expanded {
-  transform: rotate(90deg);
-}
-
-.week-tournaments-toggle:hover .week-tournaments-chevron {
-  color: var(--accent);
+  transform: rotate(180deg);
 }
 
 .week-tournaments-heading {
   margin: 0;
+  color: var(--text);
 }
 
 .week-tournaments-count,
@@ -1715,7 +1749,7 @@ progress.loading-spinner.is-sm:indeterminate {
 
 .court-sidebar {
   position: sticky;
-  top: 16px;
+  top: 0;
   align-self: start;
   z-index: 10;
   min-width: 0;
@@ -1726,13 +1760,13 @@ progress.loading-spinner.is-sm:indeterminate {
 .court-sidebar-panel {
   background: var(--panel);
   border: 1px solid var(--panel-border);
-  border-radius: var(--radius);
+  border-radius: 0 0 var(--radius) var(--radius);
   padding: 16px;
   display: flex;
   flex-direction: column;
   gap: 15px;
   min-width: 0;
-  max-block-size: calc(100dvh - 32px);
+  max-block-size: calc(100dvh - 8px);
   overflow-y: auto;
   scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
   transition:
@@ -2300,11 +2334,15 @@ progress.loading-spinner.is-sm:indeterminate {
 
 /* Championship Tournament Header Banner */
 .schedule-header {
+  position: sticky;
+  top: 0;
+  z-index: 25;
   background: var(--panel);
   border: 1px solid var(--panel-border-strong);
   border-top: 3px solid var(--accent);
-  border-radius: var(--radius);
-  padding: 18px 20px 14px;
+  border-radius: 0 0 var(--radius) var(--radius);
+  padding: 14px 20px 12px;
+  box-shadow: 0 8px 22px -12px var(--shadow-stuck);
 }
 
 .schedule-header-top {
@@ -2389,7 +2427,7 @@ progress.loading-spinner.is-sm:indeterminate {
 
 /* Court Match Sheet */
 .court-block {
-  scroll-margin-top: 24px;
+  scroll-margin-top: 118px;
   background: var(--panel);
   border: 1px solid var(--panel-border-strong);
   border-top: 3px solid var(--accent);
@@ -2501,7 +2539,7 @@ progress.loading-spinner.is-sm:indeterminate {
   align-items: start;
   background: var(--panel);
   padding: 14px 18px;
-  scroll-margin-top: 96px;
+  scroll-margin-top: 130px;
   transition:
     background-color var(--dur-fast) var(--ease-out),
     box-shadow var(--dur-fast) var(--ease-out);
@@ -2764,6 +2802,15 @@ progress.loading-spinner.is-sm:indeterminate {
 }
 
 .player-trigger {
+  appearance: none;
+  background: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  display: inline;
   color: inherit;
   text-decoration: underline solid var(--player-underline);
   text-underline-offset: 4px;
@@ -2774,27 +2821,21 @@ progress.loading-spinner.is-sm:indeterminate {
     text-decoration-color var(--dur-fast) var(--ease-out);
 }
 
-.player-trigger[interestfor] {
-  --interest-delay-start: 0.2s;
-  interest-delay-start: var(--interest-delay-start);
-  --interest-delay-end: 0.15s;
-  interest-delay-end: var(--interest-delay-end);
-}
-
-.match-scoreboard:has([interestfor]:is(:interest-source, .interest-source)) [interestfor] {
-  --interest-delay-start: 0s;
-}
-
 .player-trigger:hover,
 .player-trigger:focus-visible,
-.player-trigger:is(:interest-source, .interest-source) {
+.player-trigger.is-active {
   color: var(--accent-text);
   text-decoration-color: currentColor;
 }
 
+.player-trigger:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
 .match-lane.is-winner .player-trigger:hover,
 .match-lane.is-winner .player-trigger:focus-visible,
-.match-lane.is-winner .player-trigger:is(:interest-source, .interest-source) {
+.match-lane.is-winner .player-trigger.is-active {
   color: var(--accent-hover);
 }
 
@@ -3341,8 +3382,9 @@ progress.loading-spinner.is-sm:indeterminate {
     align-items: center;
     justify-content: space-between;
     gap: 10px;
+    block-size: 56px;
     padding: 8px 10px;
-    border-radius: var(--radius-md);
+    border-radius: 0;
     background: var(--panel);
     border: 1px solid var(--panel-border-strong);
     box-shadow: 0 2px 10px var(--shadow-ambient);
@@ -3483,8 +3525,21 @@ progress.loading-spinner.is-sm:indeterminate {
     padding-top: 10px;
   }
 
+  .schedule-header {
+    top: 0;
+    z-index: 30;
+  }
+
+  .schedule--with-sidebar .schedule-header {
+    top: 55px;
+  }
+
   .court-block {
-    scroll-margin-top: 68px;
+    scroll-margin-top: 170px;
+  }
+
+  .match-row {
+    scroll-margin-top: 180px;
   }
 
   .toast-tray {
@@ -3563,10 +3618,10 @@ progress.loading-spinner.is-sm:indeterminate {
 
   .week-tournaments-toggle {
     inline-size: 100%;
-    min-block-size: 38px;
+    min-block-size: 42px;
     margin: 0;
-    padding: 6px 8px 6px 4px;
-    gap: 4px 8px;
+    padding: 8px 10px;
+    gap: 6px 10px;
   }
 
   .week-tournaments-controls {
@@ -3640,7 +3695,12 @@ progress.loading-spinner.is-sm:indeterminate {
   }
 
   .schedule-header {
-    padding: 14px 14px 12px;
+    padding: 10px 12px 9px;
+  }
+
+  .schedule-header .schedule-timezone-note {
+    margin-top: 6px;
+    padding-top: 6px;
   }
 
   .court-heading-row {
@@ -3698,6 +3758,13 @@ progress.loading-spinner.is-sm:indeterminate {
     margin: 6px 0;
     position-area: block-end span-inline-end;
     position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+  }
+
+  [popover].player-hovercard.is-fallback-positioned {
+    position: fixed;
+    position-area: none;
+    inset: auto;
+    margin: 0;
   }
 }
 
@@ -3785,10 +3852,43 @@ progress.loading-spinner.is-sm:indeterminate {
 }
 
 .player-hovercard-identity {
+  flex: 1 1 auto;
   min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 3px;
+}
+
+.player-hovercard-close {
+  appearance: none;
+  flex: none;
+  align-self: flex-start;
+  width: 28px;
+  height: 28px;
+  margin: -4px -4px 0 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
+}
+
+.player-hovercard-close:hover {
+  background: var(--panel-subtle);
+  border-color: var(--panel-border);
+  color: var(--text);
+}
+
+.player-hovercard-close:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
 }
 
 .player-hovercard-name {
@@ -3813,6 +3913,42 @@ progress.loading-spinner.is-sm:indeterminate {
   font-size: var(--text-sm);
   color: var(--text-muted);
   padding: 6px 0 2px;
+}
+
+.player-hovercard-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: var(--radius-md);
+  background: var(--panel-subtle);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.player-hovercard-retry {
+  appearance: none;
+  flex: none;
+  border: 1px solid var(--panel-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  padding: 4px 10px;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
+}
+
+.player-hovercard-retry:hover {
+  background: var(--accent-bg);
+  border-color: var(--accent-border);
+  color: var(--accent-text);
 }
 
 .player-hovercard-ranking {
@@ -3890,11 +4026,41 @@ progress.loading-spinner.is-sm:indeterminate {
   overflow-wrap: anywhere;
 }
 
-.player-hovercard-hint {
-  font-size: var(--text-sm);
-  color: var(--text-muted);
+.player-hovercard-footer {
   border-top: 1px solid var(--panel-border);
-  padding-top: 8px;
+  padding-top: 10px;
+}
+
+.player-hovercard-profile-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  inline-size: 100%;
+  min-block-size: 36px;
+  padding: 6px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--accent-border);
+  background: var(--accent-bg);
+  color: var(--accent-text);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  text-decoration: none;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
+}
+
+.player-hovercard-profile-link:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-on-solid, #ffffff);
+}
+
+.player-hovercard-profile-link:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
 }
 
 /* Non-modal desktop update banner */
@@ -4103,6 +4269,48 @@ progress.loading-spinner.is-sm:indeterminate {
   flex-direction: column;
   align-items: flex-end;
   gap: 8px;
+}
+
+.schedule-header-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.header-info-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--panel-border-strong);
+  background: var(--panel-subtle);
+  color: var(--text-muted);
+  cursor: pointer;
+  flex: none;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
+}
+
+.header-info-btn:hover {
+  background: var(--panel-hover);
+  color: var(--text);
+}
+
+.header-info-btn.is-active {
+  background: var(--accent-bg);
+  border-color: var(--accent-border);
+  color: var(--accent-text);
+}
+
+.header-info-btn:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
 }
 
 .view-mode-switch {

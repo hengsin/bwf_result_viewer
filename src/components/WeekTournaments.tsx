@@ -49,38 +49,41 @@ export function WeekTournaments({
             className="week-tournaments-toggle"
             aria-expanded={expanded}
             aria-controls={panelId}
-            title={toggleHint}
             onClick={() => setExpanded((current) => !current)}
           >
-            <svg
-              className={`week-tournaments-chevron${expanded ? ' is-expanded' : ''}`}
-              viewBox="0 0 16 16"
-              width="14"
-              height="14"
-              aria-hidden="true"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M6 4l4 4-4 4" />
-            </svg>
-            <span className="control-label week-tournaments-heading">
-              {t('weekTmt.heading', { week: selectedWeek.week })}
-            </span>
-            <span className="week-tournaments-range">{selectedWeek.rangeLabel}</span>
-            {!loading && !error ? (
-              <span className="week-tournaments-count">
-                {t(tournaments.length === 1 ? 'weekTmt.eventOne' : 'weekTmt.eventMany', { count: tournaments.length })}
+            <span className="week-tournaments-toggle-info">
+              <span className="control-label week-tournaments-heading">
+                {t('weekTmt.heading', { week: selectedWeek.week })}
               </span>
-            ) : null}
-            {resolvingTournament && !expanded ? (
-              <progress
-                aria-label={t('weekTmt.opening', { name: resolvingTournament.name })}
-                className="loading-spinner is-sm"
-              />
-            ) : null}
+              <span className="week-tournaments-range">{selectedWeek.rangeLabel}</span>
+              {!loading && !error ? (
+                <span className="week-tournaments-count">
+                  {t(tournaments.length === 1 ? 'weekTmt.eventOne' : 'weekTmt.eventMany', { count: tournaments.length })}
+                </span>
+              ) : null}
+              {resolvingTournament && !expanded ? (
+                <progress
+                  aria-label={t('weekTmt.opening', { name: resolvingTournament.name })}
+                  className="loading-spinner is-sm"
+                />
+              ) : null}
+            </span>
+            <span className="week-tournaments-toggle-action" aria-hidden="true">
+              <span>{toggleHint}</span>
+              <svg
+                className={`week-tournaments-chevron${expanded ? ' is-expanded' : ''}`}
+                viewBox="0 0 16 16"
+                width="14"
+                height="14"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.1"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M4 6l4 4 4-4" />
+              </svg>
+            </span>
           </button>
         </h2>
 

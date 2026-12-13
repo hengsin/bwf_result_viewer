@@ -3,9 +3,9 @@ import type { BwfPlayer } from './bwf'
 import { toSafeHttpsUrl } from './schedule'
 
 export interface PlayerRankingEventOption {
-  id: string
-  name: string
-  partner_id: number
+  id: string | number
+  name?: string | null
+  partner_id?: number | string | null
 }
 
 export interface PlayerProfileData {
@@ -20,6 +20,7 @@ export interface PlayerProfileData {
   residence: string | null
   placeOfBirth: string | null
   prizeMoney: string | null
+  loadFailed?: boolean
 }
 
 const EVENT_PREFIX_BY_CODE: Record<string, string> = {
@@ -32,6 +33,7 @@ const EVENT_PREFIX_BY_CODE: Record<string, string> = {
 
 const SAFE_PLAYER_ID_PATTERN = /^[a-zA-Z0-9_-]{1,40}$/
 const SAFE_SLUG_PATTERN = /^[a-zA-Z0-9-]{1,120}$/
+const REQUEST_TIMEOUT_MS = 8_000
 
 const profileCache = new Map<string, PlayerProfileData>()
 const inFlightRequests = new Map<string, Promise<PlayerProfileData>>()
@@ -51,10 +53,15 @@ export function getPlayerProfileUrl(player: BwfPlayer): string | null {
   return toSafeHttpsUrl(rawUrl)
 }
 
-function getCacheKey(playerId: string, eventName?: string, partnerId?: string | null): string {
+export function getPlayerProfileCacheKey(
+  playerId: string,
+  eventName?: string,
+  partnerId?: string | null,
+): string {
+  const normalizedId = playerId.trim()
   const normalizedEvent = (eventName ?? '').trim().toUpperCase()
   const normalizedPartner = (partnerId ?? '').trim()
-  return `${playerId}|${normalizedEvent}|${normalizedPartner}`
+  return `${normalizedId}|${normalizedEvent}|${normalizedPartner}`
 }
 
 export function getCachedPlayerProfile(
@@ -62,7 +69,24 @@ export function getCachedPlayerProfile(
   eventName?: string,
   partnerId?: string | null,
 ): PlayerProfileData | null {
-  return profileCache.get(getCacheKey(playerId, eventName, partnerId)) ?? null
+  return profileCache.get(getPlayerProfileCacheKey(playerId, eventName, partnerId)) ?? null
+}
+
+function emptyPlayerProfile(playerId: string, loadFailed = false): PlayerProfileData {
+  return {
+    playerId,
+    eventLabel: null,
+    currentRank: null,
+    highestRank: null,
+    highestRankDate: null,
+    age: null,
+    hand: null,
+    heightCm: null,
+    residence: null,
+    placeOfBirth: null,
+    prizeMoney: null,
+    loadFailed,
+  }
 }
 
 function normalizeText(value: unknown, maxLength = 80): string | null {
@@ -116,12 +140,26 @@ function formatPlace(raw: string | null): string | null {
   return raw
 }
 
+function normalizeRankingEventId(raw: unknown): string {
+  if (typeof raw === 'string') {
+    return raw.trim()
+  }
+  if (typeof raw === 'number' && Number.isFinite(raw)) {
+    return String(raw)
+  }
+  return ''
+}
+
 function pickBestRankingEvent(
   events: PlayerRankingEventOption[],
   eventName?: string,
   partnerId?: string | null,
 ): PlayerRankingEventOption | null {
-  if (events.length === 0) {
+  const validEvents = events.filter(
+    (ev): ev is PlayerRankingEventOption =>
+      Boolean(ev && typeof ev === 'object' && normalizeRankingEventId(ev.id) !== ''),
+  )
+  if (validEvents.length === 0) {
     return null
   }
   const normalizedEvent = (eventName ?? '').trim().toUpperCase()
@@ -129,31 +167,52 @@ function pickBestRankingEvent(
   const partner = partnerId?.trim() ?? ''
 
   if (prefix && partner) {
-    const exactPair = events.find(
-      (ev) => ev.id.startsWith(`${prefix}-`) && String(ev.partner_id) === partner,
+    const exactPair = validEvents.find(
+      (ev) =>
+        normalizeRankingEventId(ev.id).startsWith(`${prefix}-`) &&
+        String(ev.partner_id ?? '').trim() === partner,
     )
     if (exactPair) {
       return exactPair
     }
   }
   if (prefix) {
-    const disciplineMatch = events.find((ev) => ev.id.startsWith(`${prefix}-`))
+    const disciplineMatch = validEvents.find((ev) =>
+      normalizeRankingEventId(ev.id).startsWith(`${prefix}-`),
+    )
     if (disciplineMatch) {
       return disciplineMatch
     }
   }
-  return events[0]
+  return validEvents[0]
 }
 
-async function fetchJsonSafely<T>(url: string): Promise<T | null> {
+interface FetchJsonResult<T> {
+  ok: boolean
+  data: T | null
+}
+
+async function fetchJsonSafely<T>(url: string): Promise<FetchJsonResult<T>> {
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null
+  const timeoutId =
+    controller !== null && typeof globalThis.setTimeout === 'function'
+      ? globalThis.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
+      : null
+
   try {
-    const res = await bwfFetch(url, withBwfHeaders())
+    const init = withBwfHeaders(controller ? { signal: controller.signal } : undefined)
+    const res = await bwfFetch(url, init)
     if (!res.ok) {
-      return null
+      return { ok: false, data: null }
     }
-    return (await res.json()) as T
+    const data = (await res.json()) as T
+    return { ok: true, data }
   } catch {
-    return null
+    return { ok: false, data: null }
+  } finally {
+    if (timeoutId !== null) {
+      globalThis.clearTimeout(timeoutId)
+    }
   }
 }
 
@@ -169,7 +228,7 @@ interface BioApiResponse {
 }
 
 interface RankingEventsApiResponse {
-  results?: Record<string, PlayerRankingEventOption> | null
+  results?: Record<string, PlayerRankingEventOption> | PlayerRankingEventOption[] | null
 }
 
 interface RankingCurrentApiResponse {
@@ -190,90 +249,102 @@ export async function fetchPlayerProfile(
   player: BwfPlayer,
   eventName?: string,
   partnerId?: string | null,
+  options?: { forceRefresh?: boolean },
 ): Promise<PlayerProfileData> {
   const playerId = player.id?.trim() ?? ''
   if (!SAFE_PLAYER_ID_PATTERN.test(playerId)) {
-    return {
-      playerId,
-      eventLabel: null,
-      currentRank: null,
-      highestRank: null,
-      highestRankDate: null,
-      age: null,
-      hand: null,
-      heightCm: null,
-      residence: null,
-      placeOfBirth: null,
-      prizeMoney: null,
-    }
+    return emptyPlayerProfile(playerId, false)
   }
 
-  const key = getCacheKey(playerId, eventName, partnerId)
-  const cached = profileCache.get(key)
-  if (cached) {
-    return cached
-  }
-  const existingPromise = inFlightRequests.get(key)
-  if (existingPromise) {
-    return existingPromise
+  const key = getPlayerProfileCacheKey(playerId, eventName, partnerId)
+  if (options?.forceRefresh) {
+    profileCache.delete(key)
+  } else {
+    const cached = profileCache.get(key)
+    if (cached) {
+      return cached
+    }
+    const existingPromise = inFlightRequests.get(key)
+    if (existingPromise) {
+      return existingPromise
+    }
   }
 
   const loadPromise = (async (): Promise<PlayerProfileData> => {
-    const encodedId = encodeURIComponent(playerId)
-    const [bio, rankingEventsRes] = await Promise.all([
-      fetchJsonSafely<BioApiResponse>(`${EXTRANET_BASE}/api/vue-player-bio?playerId=${encodedId}`),
-      fetchJsonSafely<RankingEventsApiResponse>(
-        `${EXTRANET_BASE}/api/vue-player-ranking-events?playerId=${encodedId}`,
-      ),
-    ])
-
-    const eventOptions = rankingEventsRes?.results ? Object.values(rankingEventsRes.results) : []
-    const chosenEvent = pickBestRankingEvent(eventOptions, eventName, partnerId)
-
-    let currentRank: number | null = null
-    let highestRank: number | null = null
-    let highestRankDate: string | null = null
-
-    if (chosenEvent?.id) {
-      const encodedEvent = encodeURIComponent(chosenEvent.id)
-      const [currentRes, highestRes] = await Promise.all([
-        fetchJsonSafely<RankingCurrentApiResponse>(
-          `${EXTRANET_BASE}/api/vue-player-ranking-current?playerId=${encodedId}&rankingEvent=${encodedEvent}`,
-        ),
-        fetchJsonSafely<RankingHighestApiResponse>(
-          `${EXTRANET_BASE}/api/vue-player-ranking-highest?playerId=${encodedId}&rankingEvent=${encodedEvent}`,
+    try {
+      const encodedId = encodeURIComponent(playerId)
+      const [bioRes, rankingEventsRes] = await Promise.all([
+        fetchJsonSafely<BioApiResponse>(`${EXTRANET_BASE}/api/vue-player-bio?playerId=${encodedId}`),
+        fetchJsonSafely<RankingEventsApiResponse>(
+          `${EXTRANET_BASE}/api/vue-player-ranking-events?playerId=${encodedId}`,
         ),
       ])
-      currentRank = parsePositiveInt(currentRes?.results)
-      highestRank = parsePositiveInt(highestRes?.results?.rank)
-      highestRankDate = normalizeText(highestRes?.results?.date, 20)
+
+      const bio = bioRes.data
+      const rawResults = rankingEventsRes.data?.results
+      const eventOptions: PlayerRankingEventOption[] = Array.isArray(rawResults)
+        ? rawResults
+        : rawResults && typeof rawResults === 'object'
+          ? Object.values(rawResults)
+          : []
+      const chosenEvent = pickBestRankingEvent(eventOptions, eventName, partnerId)
+      const chosenEventId = chosenEvent ? normalizeRankingEventId(chosenEvent.id) : ''
+
+      let currentRank: number | null = null
+      let highestRank: number | null = null
+      let highestRankDate: string | null = null
+
+      if (chosenEventId) {
+        const encodedEvent = encodeURIComponent(chosenEventId)
+        const [currentRes, highestRes] = await Promise.all([
+          fetchJsonSafely<RankingCurrentApiResponse>(
+            `${EXTRANET_BASE}/api/vue-player-ranking-current?playerId=${encodedId}&rankingEvent=${encodedEvent}`,
+          ),
+          fetchJsonSafely<RankingHighestApiResponse>(
+            `${EXTRANET_BASE}/api/vue-player-ranking-highest?playerId=${encodedId}&rankingEvent=${encodedEvent}`,
+          ),
+        ])
+        currentRank = parsePositiveInt(currentRes.data?.results)
+        highestRank = parsePositiveInt(highestRes.data?.results?.rank)
+        highestRankDate = normalizeText(highestRes.data?.results?.date, 20)
+      }
+
+      const rawPrize = normalizeText(bio?.prize_money, 30)
+      const prizeMoney = rawPrize && rawPrize !== '0' ? rawPrize : null
+      const allInitialRequestsFailed = !bioRes.ok && !rankingEventsRes.ok
+
+      const profile: PlayerProfileData = {
+        playerId,
+        eventLabel: normalizeText(chosenEvent?.name, 80),
+        currentRank,
+        highestRank,
+        highestRankDate,
+        age: parsePositiveInt(bio?.age),
+        hand: formatHand(bio?.hand),
+        heightCm: parsePositiveInt(bio?.height),
+        residence: formatPlace(normalizeText(bio?.current_residence, 60)),
+        placeOfBirth: formatPlace(normalizeText(bio?.qa?.place_of_birth, 60)),
+        prizeMoney,
+        loadFailed: allInitialRequestsFailed,
+      }
+
+      // Only cache profiles where at least one endpoint responded cleanly so transient
+      // network/timeout failures can be retried on the next open or Retry click.
+      if (!allInitialRequestsFailed) {
+        profileCache.set(key, profile)
+      }
+      return profile
+    } catch {
+      return emptyPlayerProfile(playerId, true)
     }
-
-    const rawPrize = normalizeText(bio?.prize_money, 30)
-    const prizeMoney = rawPrize && rawPrize !== '0' ? rawPrize : null
-
-    const profile: PlayerProfileData = {
-      playerId,
-      eventLabel: normalizeText(chosenEvent?.name, 80),
-      currentRank,
-      highestRank,
-      highestRankDate,
-      age: parsePositiveInt(bio?.age),
-      hand: formatHand(bio?.hand),
-      heightCm: parsePositiveInt(bio?.height),
-      residence: formatPlace(normalizeText(bio?.current_residence, 60)),
-      placeOfBirth: formatPlace(normalizeText(bio?.qa?.place_of_birth, 60)),
-      prizeMoney,
-    }
-
-    profileCache.set(key, profile)
-    return profile
   })()
 
   inFlightRequests.set(key, loadPromise)
   try {
     return await loadPromise
   } finally {
-    inFlightRequests.delete(key)
+    if (inFlightRequests.get(key) === loadPromise) {
+      inFlightRequests.delete(key)
+    }
   }
 }

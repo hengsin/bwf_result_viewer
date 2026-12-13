@@ -802,13 +802,6 @@ export default function App() {
       </header>
 
       <section className="controls">
-        <WeekDateSelector
-          week={selectedWeek}
-          days={weekDays}
-          selectedDate={activeUrlDate}
-          onSelectDate={handleSelectWeekDate}
-        />
-
         <WeekTournaments
           selectedWeek={selectedWeek}
           weekOptions={weekOptions}
@@ -823,6 +816,13 @@ export default function App() {
             void handleSelectTournament(tournament)
           }}
           onRetryLoad={handleRetryCalendar}
+        />
+
+        <WeekDateSelector
+          week={selectedWeek}
+          days={weekDays}
+          selectedDate={activeUrlDate}
+          onSelectDate={handleSelectWeekDate}
         />
       </section>
 

@@ -216,6 +216,7 @@ const EN_MESSAGES = {
   'schedule.timezoneNoteBefore': 'Times below are converted from',
   'schedule.timezoneNoteMiddle': 'to your local time (',
   'schedule.timezoneNoteAfter': ').',
+  'schedule.timezoneInfoLabel': 'Time zone conversion info',
   'schedule.emptyNoMatches': 'No matches scheduled for this date.',
   'schedule.emptyCountryLive': 'No matches for {name} ({code}) are currently in progress.',
   'schedule.emptyLive': 'No matches are currently in progress.',
@@ -357,6 +358,10 @@ const EN_MESSAGES = {
   'player.prizeMoney': 'Prize money',
   'player.noBio': 'No additional BWF bio details available.',
   'player.openProfileHint': 'Click name to open BWF profile',
+  'player.openOfficialProfile': 'Open official BWF profile',
+  'player.close': 'Close player details',
+  'player.loadError': 'Could not load BWF player details.',
+  'player.retry': 'Retry',
 
   // Update banner
   'update.ariaLabel': 'Application update available',
@@ -502,6 +507,7 @@ const ZH_CN_MESSAGES: MessageDictionary = {
   'schedule.timezoneNoteBefore': '以下时间已从',
   'schedule.timezoneNoteMiddle': '换算为您的本地时间（',
   'schedule.timezoneNoteAfter': '）。',
+  'schedule.timezoneInfoLabel': '时区换算说明',
   'schedule.emptyNoMatches': '该日期暂无排期比赛。',
   'schedule.emptyCountryLive': '{name}（{code}）目前没有正在进行的比赛。',
   'schedule.emptyLive': '目前没有正在进行的比赛。',
@@ -643,6 +649,10 @@ const ZH_CN_MESSAGES: MessageDictionary = {
   'player.prizeMoney': '生涯奖金',
   'player.noBio': '暂无更多 BWF 球员资料。',
   'player.openProfileHint': '点击姓名打开 BWF 球员主页',
+  'player.openOfficialProfile': '打开 BWF 官方球员主页',
+  'player.close': '关闭球员资料',
+  'player.loadError': '无法加载 BWF 球员资料。',
+  'player.retry': '重试',
 
   // Update banner
   'update.ariaLabel': '发现应用更新',
@@ -787,6 +797,7 @@ const MS_MY_MESSAGES: MessageDictionary = {
   'schedule.timezoneNoteBefore': 'Masa di bawah ditukar daripada',
   'schedule.timezoneNoteMiddle': 'kepada waktu tempatan anda (',
   'schedule.timezoneNoteAfter': ').',
+  'schedule.timezoneInfoLabel': 'Maklumat penukaran zon masa',
   'schedule.emptyNoMatches': 'Tiada perlawanan dijadualkan untuk tarikh ini.',
   'schedule.emptyCountryLive': 'Tiada perlawanan untuk {name} ({code}) sedang berlangsung buat masa ini.',
   'schedule.emptyLive': 'Tiada perlawanan sedang berlangsung buat masa ini.',
@@ -928,6 +939,10 @@ const MS_MY_MESSAGES: MessageDictionary = {
   'player.prizeMoney': 'Hadiah wang',
   'player.noBio': 'Tiada butiran bio BWF tambahan tersedia.',
   'player.openProfileHint': 'Klik nama untuk buka profil BWF',
+  'player.openOfficialProfile': 'Buka profil rasmi BWF',
+  'player.close': 'Tutup butiran pemain',
+  'player.loadError': 'Tidak dapat memuatkan butiran pemain BWF.',
+  'player.retry': 'Cuba lagi',
 
   // Update banner
   'update.ariaLabel': 'Kemas kini aplikasi tersedia',

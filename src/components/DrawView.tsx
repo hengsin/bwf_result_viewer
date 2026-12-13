@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useCallback, useId, useMemo, useRef, useState } from 'react'
 import type { BwfPlayer, BwfTeam, BwfTournament, DayMatch } from '../lib/bwf'
 import {
   buildTournamentDraws,
@@ -12,9 +12,10 @@ import {
   type TournamentDrawFetchResult,
 } from '../lib/draw'
 import { translatePlaceholderTeamName, useI18n } from '../lib/i18n'
-import { fetchPlayerProfile, getPlayerProfileUrl } from '../lib/playerProfile'
+import { getPlayerProfileUrl } from '../lib/playerProfile'
 import { buildCountryOptions, playerDisplayName, toSafeFlagUrl } from '../lib/schedule'
 import { formatCalendarDateRange, getBrowserTimeZone } from '../lib/time'
+import { usePlayerHovercard } from '../lib/usePlayerHovercard'
 import { CountryFlag } from './CountryFlag'
 import { PlayerHovercard, type HoveredPlayerTarget } from './PlayerHovercard'
 import { TournamentViewSwitch, type TournamentViewMode } from './TournamentViewSwitch'
@@ -66,10 +67,9 @@ interface DrawTeamLaneProps {
   scores: Array<{ value: number | null; won: boolean; lost: boolean }>
   hovercardId: string
   activeTriggerKey: string | null
-  onTriggerIntent: (target: HoveredPlayerTarget, el: HTMLAnchorElement) => void
-  onTriggerLeave: (triggerKey: string) => void
-  onTriggerFocus: (target: HoveredPlayerTarget, el: HTMLAnchorElement) => void
-  onTriggerBlur: (triggerKey: string) => void
+  onTriggerPointerEnter: (target: HoveredPlayerTarget, el: HTMLElement, pointerType: string) => void
+  onTriggerPointerLeave: (triggerKey: string, pointerType: string) => void
+  onTriggerClick: (target: HoveredPlayerTarget, el: HTMLElement) => void
 }
 
 function DrawTeamLane({
@@ -83,10 +83,9 @@ function DrawTeamLane({
   scores,
   hovercardId,
   activeTriggerKey,
-  onTriggerIntent,
-  onTriggerLeave,
-  onTriggerFocus,
-  onTriggerBlur,
+  onTriggerPointerEnter,
+  onTriggerPointerLeave,
+  onTriggerClick,
 }: DrawTeamLaneProps) {
   const { locale, t } = useI18n()
   const players = team?.players ?? []
@@ -117,20 +116,19 @@ function DrawTeamLane({
                     />
                   ) : null}
                   {target.profileUrl ? (
-                    <a
-                      href={target.profileUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="draw-player-name player-trigger"
+                    <button
+                      type="button"
+                      className={`draw-player-name player-trigger${isActive ? ' is-active' : ''}`}
                       data-player-trigger={target.triggerKey}
-                      aria-describedby={isActive ? hovercardId : undefined}
-                      onMouseEnter={(event) => onTriggerIntent(target, event.currentTarget)}
-                      onMouseLeave={() => onTriggerLeave(target.triggerKey)}
-                      onFocus={(event) => onTriggerFocus(target, event.currentTarget)}
-                      onBlur={() => onTriggerBlur(target.triggerKey)}
+                      aria-haspopup="dialog"
+                      aria-expanded={isActive}
+                      aria-controls={isActive ? hovercardId : undefined}
+                      onPointerEnter={(event) => onTriggerPointerEnter(target, event.currentTarget, event.pointerType)}
+                      onPointerLeave={(event) => onTriggerPointerLeave(target.triggerKey, event.pointerType)}
+                      onClick={(event) => onTriggerClick(target, event.currentTarget)}
                     >
                       {name}
-                    </a>
+                    </button>
                   ) : (
                     <span className="draw-player-name">{name}</span>
                   )}
@@ -187,10 +185,9 @@ interface DrawMatchCardProps {
   isDimmed: boolean
   hovercardId: string
   activeTriggerKey: string | null
-  onTriggerIntent: (target: HoveredPlayerTarget, el: HTMLAnchorElement) => void
-  onTriggerLeave: (triggerKey: string) => void
-  onTriggerFocus: (target: HoveredPlayerTarget, el: HTMLAnchorElement) => void
-  onTriggerBlur: (triggerKey: string) => void
+  onTriggerPointerEnter: (target: HoveredPlayerTarget, el: HTMLElement, pointerType: string) => void
+  onTriggerPointerLeave: (triggerKey: string, pointerType: string) => void
+  onTriggerClick: (target: HoveredPlayerTarget, el: HTMLElement) => void
 }
 
 function DrawMatchCard({
@@ -199,10 +196,9 @@ function DrawMatchCard({
   isDimmed,
   hovercardId,
   activeTriggerKey,
-  onTriggerIntent,
-  onTriggerLeave,
-  onTriggerFocus,
-  onTriggerBlur,
+  onTriggerPointerEnter,
+  onTriggerPointerLeave,
+  onTriggerClick,
 }: DrawMatchCardProps) {
   const { t } = useI18n()
   const { match } = node
@@ -304,10 +300,9 @@ function DrawMatchCard({
           scores={team1Scores}
           hovercardId={hovercardId}
           activeTriggerKey={activeTriggerKey}
-          onTriggerIntent={onTriggerIntent}
-          onTriggerLeave={onTriggerLeave}
-          onTriggerFocus={onTriggerFocus}
-          onTriggerBlur={onTriggerBlur}
+          onTriggerPointerEnter={onTriggerPointerEnter}
+          onTriggerPointerLeave={onTriggerPointerLeave}
+          onTriggerClick={onTriggerClick}
         />
         <DrawTeamLane
           matchKey={node.matchKey}
@@ -320,10 +315,9 @@ function DrawMatchCard({
           scores={team2Scores}
           hovercardId={hovercardId}
           activeTriggerKey={activeTriggerKey}
-          onTriggerIntent={onTriggerIntent}
-          onTriggerLeave={onTriggerLeave}
-          onTriggerFocus={onTriggerFocus}
-          onTriggerBlur={onTriggerBlur}
+          onTriggerPointerEnter={onTriggerPointerEnter}
+          onTriggerPointerLeave={onTriggerPointerLeave}
+          onTriggerClick={onTriggerClick}
         />
       </div>
     </article>
@@ -349,105 +343,22 @@ export function DrawView({
   const [halfFilter, setHalfFilter] = useState<DrawHalfFilter>('all')
   const [zoomPercent, setZoomPercent] = useState<number>(100)
   const [searchQuery, setSearchQuery] = useState('')
-  const [hoveredTarget, setHoveredTarget] = useState<HoveredPlayerTarget | null>(null)
-  const [fallbackPosition, setFallbackPosition] = useState<{ top: number; left: number } | null>(null)
-
-  const hovercardId = useId()
   const countrySelectId = useId()
   const searchInputId = useId()
-  const hovercardRef = useRef<HTMLDivElement | null>(null)
   const roundColumnRefs = useRef<Map<string, HTMLElement>>(new Map())
-  const openTimerRef = useRef<number | null>(null)
-  const closeTimerRef = useRef<number | null>(null)
 
-  const clearHoverTimers = useCallback(() => {
-    if (openTimerRef.current !== null) {
-      window.clearTimeout(openTimerRef.current)
-      openTimerRef.current = null
-    }
-    if (closeTimerRef.current !== null) {
-      window.clearTimeout(closeTimerRef.current)
-      closeTimerRef.current = null
-    }
-  }, [])
-
-  useEffect(() => () => clearHoverTimers(), [clearHoverTimers])
-
-  const openHovercard = useCallback((target: HoveredPlayerTarget, anchorEl: HTMLAnchorElement) => {
-    const rect = anchorEl.getBoundingClientRect()
-    const viewportWidth = window.innerWidth
-    const cardWidth = 310
-    const left = Math.max(12, Math.min(rect.left, viewportWidth - cardWidth - 12))
-    const top = Math.min(window.innerHeight - 180, rect.bottom + 8)
-    setFallbackPosition({ top: Math.max(12, top), left })
-    setHoveredTarget(target)
-
-    const playerId = target.player.id?.trim()
-    if (playerId) {
-      void fetchPlayerProfile(target.player, target.eventName, target.partnerId).catch(() => {})
-    }
-
-    const popoverEl = hovercardRef.current
-    if (popoverEl && typeof popoverEl.showPopover === 'function') {
-      try {
-        if (!popoverEl.matches(':popover-open')) {
-          popoverEl.showPopover()
-        }
-      } catch {
-        // Fall back to fixed positioning
-      }
-    }
-  }, [])
-
-  const closeHovercard = useCallback(() => {
-    setHoveredTarget(null)
-    setFallbackPosition(null)
-    const popoverEl = hovercardRef.current
-    if (popoverEl && typeof popoverEl.hidePopover === 'function') {
-      try {
-        if (popoverEl.matches(':popover-open')) {
-          popoverEl.hidePopover()
-        }
-      } catch {
-        // Ignore if already closed
-      }
-    }
-  }, [])
-
-  const handleTriggerIntent = useCallback(
-    (target: HoveredPlayerTarget, el: HTMLAnchorElement) => {
-      clearHoverTimers()
-      openTimerRef.current = window.setTimeout(() => {
-        openTimerRef.current = null
-        openHovercard(target, el)
-      }, 180)
-    },
-    [clearHoverTimers, openHovercard],
-  )
-
-  const handleTriggerFocus = useCallback(
-    (target: HoveredPlayerTarget, el: HTMLAnchorElement) => {
-      clearHoverTimers()
-      openHovercard(target, el)
-    },
-    [clearHoverTimers, openHovercard],
-  )
-
-  const handleTriggerLeave = useCallback(() => {
-    clearHoverTimers()
-    closeTimerRef.current = window.setTimeout(() => {
-      closeTimerRef.current = null
-      closeHovercard()
-    }, 150)
-  }, [clearHoverTimers, closeHovercard])
-
-  const handleHovercardMouseEnter = useCallback(() => {
-    clearHoverTimers()
-  }, [clearHoverTimers])
-
-  const handleHovercardMouseLeave = useCallback(() => {
-    handleTriggerLeave()
-  }, [handleTriggerLeave])
+  const {
+    hovercardId,
+    hovercardRef,
+    hoveredTarget,
+    fallbackPosition,
+    handleTriggerPointerEnter,
+    handleTriggerPointerLeave,
+    handleTriggerClick,
+    handleHovercardMouseEnter,
+    handleHovercardMouseLeave,
+    handleCloseCard,
+  } = usePlayerHovercard()
 
   const allMatches = useMemo(() => drawResult?.matches ?? matches ?? [], [drawResult, matches])
   const draws = useMemo(
@@ -572,10 +483,9 @@ export function DrawView({
                       isDimmed={hasFilters && !activeEventFilterStats.matchedKeys.has(topNode.matchKey)}
                       hovercardId={hovercardId}
                       activeTriggerKey={hoveredTarget?.triggerKey ?? null}
-                      onTriggerIntent={handleTriggerIntent}
-                      onTriggerLeave={handleTriggerLeave}
-                      onTriggerFocus={handleTriggerFocus}
-                      onTriggerBlur={handleTriggerLeave}
+                      onTriggerPointerEnter={handleTriggerPointerEnter}
+                      onTriggerPointerLeave={handleTriggerPointerLeave}
+                      onTriggerClick={handleTriggerClick}
                     />
                   </div>
                   {bottomNode ? (
@@ -586,10 +496,9 @@ export function DrawView({
                         isDimmed={hasFilters && !activeEventFilterStats.matchedKeys.has(bottomNode.matchKey)}
                         hovercardId={hovercardId}
                         activeTriggerKey={hoveredTarget?.triggerKey ?? null}
-                        onTriggerIntent={handleTriggerIntent}
-                        onTriggerLeave={handleTriggerLeave}
-                        onTriggerFocus={handleTriggerFocus}
-                        onTriggerBlur={handleTriggerLeave}
+                        onTriggerPointerEnter={handleTriggerPointerEnter}
+                        onTriggerPointerLeave={handleTriggerPointerLeave}
+                        onTriggerClick={handleTriggerClick}
                       />
                     </div>
                   ) : null}
@@ -603,10 +512,9 @@ export function DrawView({
                     isDimmed={hasFilters && !activeEventFilterStats.matchedKeys.has(node.matchKey)}
                     hovercardId={hovercardId}
                     activeTriggerKey={hoveredTarget?.triggerKey ?? null}
-                    onTriggerIntent={handleTriggerIntent}
-                    onTriggerLeave={handleTriggerLeave}
-                    onTriggerFocus={handleTriggerFocus}
-                    onTriggerBlur={handleTriggerLeave}
+                    onTriggerPointerEnter={handleTriggerPointerEnter}
+                    onTriggerPointerLeave={handleTriggerPointerLeave}
+                    onTriggerClick={handleTriggerClick}
                   />
                 </div>
               ))}
@@ -935,6 +843,7 @@ export function DrawView({
         fallbackPosition={fallbackPosition}
         onMouseEnterCard={handleHovercardMouseEnter}
         onMouseLeaveCard={handleHovercardMouseLeave}
+        onCloseCard={handleCloseCard}
       />
     </div>
   )
