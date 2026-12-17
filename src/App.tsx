@@ -10,11 +10,14 @@ import {
   fetchCalendarTournaments,
   fetchDayMatches,
   inferTournamentTimeZone,
+  mergeDayMatches,
   normalizeInitialBwfUrl,
   validateBwfUrl,
 } from './lib/bwf'
 import {
   clearTournamentDrawCache,
+  extractDrawMatchesForDate,
+  fetchPublishedDrawMatchesOnly,
   fetchTournamentDrawMatches,
   type TournamentDrawFetchResult,
 } from './lib/draw'
@@ -158,6 +161,7 @@ export default function App() {
   const loadIdRef = useRef(0)
   const selectTournamentSeqRef = useRef(0)
   const forceDrawRefreshRef = useRef(false)
+  const forceScheduleDrawRefreshRef = useRef(false)
 
   const weekOptions = useMemo(() => {
     void todayIso
@@ -215,6 +219,7 @@ export default function App() {
           }
         }
         setCalendarTournaments(Array.from(byId.values()))
+        setCalendarError(null)
       })
       .catch((e) => {
         if (!cancelled) {
@@ -450,95 +455,185 @@ export default function App() {
         const urlDateMatch = /(\d{4}-\d{2}-\d{2})\/?$/.exec(new URL(withProtocol).pathname)?.[1]
         const startDate = details.tournament.start_date.slice(0, 10)
         const contextDate = urlDateMatch ?? startDate
-        const matches = await fetchDayMatches(details.tournament.code, contextDate)
+        const forceDrawSupplementRefresh = forceScheduleDrawRefreshRef.current
+        forceScheduleDrawRefreshRef.current = false
+
+        // Fetch day-matches and official published draws in parallel: some BWF events (such as
+        // International Challenge / Series tournaments) return incomplete daily results from
+        // `day-matches` while the full day's matches and scores are present in the published draws.
+        const drawSupplementPromise = fetchPublishedDrawMatchesOnly(details.tournament, {
+          forceRefresh: forceDrawSupplementRefresh,
+          maxAgeMs: 60_000,
+        }).catch(() => null)
+
+        const dayMatches = await fetchDayMatches(details.tournament.code, contextDate)
         if (loadId !== loadIdRef.current) {
           return
         }
 
-        const scopeKey = `${details.tournament.code}:${contextDate}`
-        const fetchedAtMs = Date.now()
-        const prevSnapshot = matchSnapshotRef.current
-        const maxPollGapMs = Math.max(autoRefreshIntervalSecRef.current * 1000 * 2, 3 * 60 * 1000)
+        const applyScheduleMatches = async (matchesToRender: DayMatch[]) => {
+          const scopeKey = `${details.tournament.code}:${contextDate}`
+          const fetchedAtMs = Date.now()
+          const prevSnapshot = matchSnapshotRef.current
+          const maxPollGapMs = Math.max(autoRefreshIntervalSecRef.current * 1000 * 2, 3 * 60 * 1000)
 
-        if (
-          prevSnapshot &&
-          prevSnapshot.scopeKey === scopeKey &&
-          prevSnapshot.autoRefreshWasEnabled &&
-          autoRefreshRef.current &&
-          fetchedAtMs - prevSnapshot.fetchedAtMs <= maxPollGapMs
-        ) {
-          const newlyCaptured = detectNewlyStartedMatchTimes({
-            matches,
-            tournamentCode: details.tournament.code,
-            previousUpcomingByKey: prevSnapshot.upcomingByKey,
-            existingActualStartTimes: actualStartTimesRef.current,
-            nowMs: fetchedAtMs,
-          })
-          if (Object.keys(newlyCaptured).length > 0) {
-            const merged = saveActualStartTimes(
-              { ...actualStartTimesRef.current, ...newlyCaptured },
-              fetchedAtMs,
-            )
-            actualStartTimesRef.current = merged
-            setActualStartTimes(merged)
+          if (
+            prevSnapshot &&
+            prevSnapshot.scopeKey === scopeKey &&
+            prevSnapshot.autoRefreshWasEnabled &&
+            autoRefreshRef.current &&
+            fetchedAtMs - prevSnapshot.fetchedAtMs <= maxPollGapMs
+          ) {
+            const newlyCaptured = detectNewlyStartedMatchTimes({
+              matches: matchesToRender,
+              tournamentCode: details.tournament.code,
+              previousUpcomingByKey: prevSnapshot.upcomingByKey,
+              existingActualStartTimes: actualStartTimesRef.current,
+              nowMs: fetchedAtMs,
+            })
+            if (Object.keys(newlyCaptured).length > 0) {
+              const merged = saveActualStartTimes(
+                { ...actualStartTimesRef.current, ...newlyCaptured },
+                fetchedAtMs,
+              )
+              actualStartTimesRef.current = merged
+              setActualStartTimes(merged)
+            }
           }
+
+          const nextUpcomingByKey = new Map<string, boolean>()
+          for (const match of matchesToRender) {
+            nextUpcomingByKey.set(getMatchKey(match, details.tournament.code), isMatchUpcoming(match))
+          }
+          matchSnapshotRef.current = {
+            scopeKey,
+            upcomingByKey: nextUpcomingByKey,
+            fetchedAtMs,
+            autoRefreshWasEnabled: autoRefreshRef.current,
+          }
+
+          const previousScoreSnapshots =
+            scoreSnapshotRef.current && scoreSnapshotRef.current.scopeKey === scopeKey
+              ? scoreSnapshotRef.current.snapshots
+              : new Map<string, MatchScoreSnapshot>()
+          const { servingTeams: nextServingTeams, snapshots: nextScoreSnapshots } = resolveServingTeamsForMatches(
+            matchesToRender,
+            details.tournament.code,
+            previousScoreSnapshots,
+          )
+          scoreSnapshotRef.current = {
+            scopeKey,
+            snapshots: nextScoreSnapshots,
+          }
+          setServingTeams(nextServingTeams)
+
+          const currentTz = sourceTimeZoneRef.current.trim()
+          let resolvedTimeZone = normalizeTimeZone(currentTz) ?? DEFAULT_SOURCE_TIME_ZONE
+          let detected = inferTournamentTimeZone(details.tournament, matchesToRender)
+          if (!detected && matchesToRender.length === 0 && startDate !== contextDate) {
+            try {
+              const fallbackMatches = await fetchDayMatches(details.tournament.code, startDate)
+              if (loadId !== loadIdRef.current) {
+                return null
+              }
+              detected = inferTournamentTimeZone(details.tournament, fallbackMatches)
+            } catch {
+              // Fall back to tournament metadata or current timezone if start-date probe fails.
+            }
+          }
+          if (detected) {
+            resolvedTimeZone = detected
+            setSourceTimeZone(detected)
+          }
+
+          setContent({
+            kind: 'schedule',
+            rawHtml: null,
+            pageTitle: null,
+            matches: matchesToRender,
+            tournament: details.tournament,
+            sourceTimeZone: resolvedTimeZone,
+            contextDate,
+            fetchedAtMs,
+          })
+          return resolvedTimeZone
         }
 
-        const nextUpcomingByKey = new Map<string, boolean>()
-        for (const match of matches) {
-          nextUpcomingByKey.set(getMatchKey(match, details.tournament.code), isMatchUpcoming(match))
-        }
-        matchSnapshotRef.current = {
-          scopeKey,
-          upcomingByKey: nextUpcomingByKey,
-          fetchedAtMs,
-          autoRefreshWasEnabled: autoRefreshRef.current,
+        const hasMeaningfulMatchDiff = (before: DayMatch[], after: DayMatch[]): boolean => {
+          if (before.length !== after.length) {
+            return true
+          }
+          for (let i = 0; i < before.length; i += 1) {
+            const a = before[i]
+            const b = after[i]
+            if (
+              a.id !== b.id ||
+              a.matchStatus !== b.matchStatus ||
+              a.matchStatusValue !== b.matchStatusValue ||
+              a.winner !== b.winner ||
+              a.duration !== b.duration ||
+              a.courtName !== b.courtName ||
+              a.matchTime !== b.matchTime ||
+              a.matchTimeUtc !== b.matchTimeUtc
+            ) {
+              return true
+            }
+            const aScores = a.score ?? []
+            const bScores = b.score ?? []
+            if (aScores.length !== bScores.length) {
+              return true
+            }
+            for (let s = 0; s < aScores.length; s += 1) {
+              if (aScores[s].home !== bScores[s].home || aScores[s].away !== bScores[s].away) {
+                return true
+              }
+            }
+          }
+          return false
         }
 
-        const previousScoreSnapshots =
-          scoreSnapshotRef.current && scoreSnapshotRef.current.scopeKey === scopeKey
-            ? scoreSnapshotRef.current.snapshots
-            : new Map<string, MatchScoreSnapshot>()
-        const { servingTeams: nextServingTeams, snapshots: nextScoreSnapshots } = resolveServingTeamsForMatches(
-          matches,
-          details.tournament.code,
-          previousScoreSnapshots,
-        )
-        scoreSnapshotRef.current = {
-          scopeKey,
-          snapshots: nextScoreSnapshots,
+        const mergeWithDrawSupplement = (
+          baseMatches: DayMatch[],
+          drawResult: TournamentDrawFetchResult | null,
+          tzHint: string,
+        ): DayMatch[] => {
+          if (!drawResult || drawResult.matches.length === 0) {
+            return baseMatches
+          }
+          const drawDateMatches = extractDrawMatchesForDate(drawResult.matches, contextDate, tzHint)
+          if (drawDateMatches.length === 0) {
+            return baseMatches
+          }
+          return mergeDayMatches(baseMatches, drawDateMatches)
         }
-        setServingTeams(nextServingTeams)
 
-        const currentTz = sourceTimeZoneRef.current.trim()
-        let resolvedTimeZone = normalizeTimeZone(currentTz) ?? DEFAULT_SOURCE_TIME_ZONE
-        let detected = inferTournamentTimeZone(details.tournament, matches)
-        if (!detected && matches.length === 0 && startDate !== contextDate) {
-          try {
-            const fallbackMatches = await fetchDayMatches(details.tournament.code, startDate)
-            if (loadId !== loadIdRef.current) {
+        const initialTzHint =
+          inferTournamentTimeZone(details.tournament, dayMatches) ??
+          normalizeTimeZone(sourceTimeZoneRef.current.trim()) ??
+          DEFAULT_SOURCE_TIME_ZONE
+
+        if (dayMatches.length === 0) {
+          const drawSupplement = await drawSupplementPromise
+          if (loadId !== loadIdRef.current) {
+            return
+          }
+          const combined = mergeWithDrawSupplement(dayMatches, drawSupplement, initialTzHint)
+          await applyScheduleMatches(combined)
+        } else {
+          const resolvedTz = await applyScheduleMatches(dayMatches)
+          if (loadId !== loadIdRef.current) {
+            return
+          }
+          void drawSupplementPromise.then(async (drawSupplement) => {
+            if (loadId !== loadIdRef.current || !drawSupplement) {
               return
             }
-            detected = inferTournamentTimeZone(details.tournament, fallbackMatches)
-          } catch {
-            // Fall back to tournament metadata or current timezone if start-date probe fails.
-          }
+            const combined = mergeWithDrawSupplement(dayMatches, drawSupplement, resolvedTz ?? initialTzHint)
+            if (hasMeaningfulMatchDiff(dayMatches, combined)) {
+              await applyScheduleMatches(combined)
+            }
+          })
         }
-        if (detected) {
-          resolvedTimeZone = detected
-          setSourceTimeZone(detected)
-        }
-
-        setContent({
-          kind: 'schedule',
-          rawHtml: null,
-          pageTitle: null,
-          matches,
-          tournament: details.tournament,
-          sourceTimeZone: resolvedTimeZone,
-          contextDate,
-          fetchedAtMs,
-        })
       } else {
         const { rawHtml, contextDate, pageTitle } = await fetchRawPageHtml(withProtocol)
         if (loadId !== loadIdRef.current) {
@@ -593,6 +688,7 @@ export default function App() {
   }, [])
 
   const loadNow = useCallback(() => {
+    forceScheduleDrawRefreshRef.current = true
     handleSubmitUrl(url)
   }, [handleSubmitUrl, url])
 

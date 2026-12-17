@@ -34,6 +34,7 @@ import {
   formatInTimeZone,
   formatTimeOfDay,
   getBrowserTimeZone,
+  getTimeZoneOffsetMs,
   isValidIsoDate,
   sourceWallTimeToInstant,
 } from './time'
@@ -112,6 +113,7 @@ const DRAW_FETCH_CONCURRENCY = 4
 const GRID_CELL_KEY_PATTERN = /^(\d+)-(\d+)$/
 const BYE_NAME_PATTERN = /^bye$/i
 const drawCache = new Map<string, TournamentDrawFetchResult>()
+const publishedDrawInFlight = new Map<string, Promise<TournamentDrawFetchResult | null>>()
 
 function extractIsoDate(value: string | null | undefined): string | null {
   if (!value) {
@@ -362,8 +364,8 @@ function normalizeDrawMatch(
     team2,
     team1seed: normalizeSeedValue(raw.team1seed ?? rawRecord.team1Seed ?? team1Raw?.seed),
     team2seed: normalizeSeedValue(raw.team2seed ?? rawRecord.team2Seed ?? team2Raw?.seed),
-    matchTime: normalizeTextValue(raw.matchTime),
-    matchTimeUtc: normalizeTextValue(raw.matchTimeUtc),
+    matchTime: normalizeTextValue(raw.matchTime ?? rawRecord.match_time),
+    matchTimeUtc: normalizeTextValue(raw.matchTimeUtc ?? rawRecord.match_time_utc),
     matchStatus: normalizeTextValue(raw.matchStatus) || 'N',
     matchStatusValue: normalizeTextValue(raw.matchStatusValue),
     oopRound: normalizeTextValue(raw.oopRound),
@@ -442,6 +444,22 @@ function collectNormalizedMatchesFromDrawData(
         seenCodes.add(codeKey)
       }
       normalized.push(normalizeDrawMatch(mergeRawMatch(gridMatch, flatMatch), context))
+    }
+  } else if (Array.isArray(draw.data.results)) {
+    for (const entry of draw.data.results) {
+      if (!isPlainRecord(entry)) {
+        continue
+      }
+      const candidate = isPlainRecord(entry.match) ? (entry.match as Partial<DayMatch>) : (entry as Partial<DayMatch>)
+      const codeKey = candidate.code != null ? String(candidate.code).trim() : ''
+      const flatMatch = codeKey ? byCode.get(codeKey) : undefined
+      if (codeKey) {
+        if (seenCodes.has(codeKey)) {
+          continue
+        }
+        seenCodes.add(codeKey)
+      }
+      normalized.push(normalizeDrawMatch(mergeRawMatch(candidate, flatMatch), context))
     }
   }
 
@@ -581,25 +599,35 @@ function drawCacheKeyFor(tournament: BwfTournament): string {
 }
 
 /**
- * Fetches tournament draws from BWF's official `vue-tournament-draws` + `vue-tournament-draw-data`
- * endpoints first (which include published brackets even for upcoming tournaments before daily
- * schedules are posted), and automatically falls back to `day-matches` across tournament dates if
- * official draw endpoints are unavailable or empty.
+ * Fetches only BWF's official published draws (`vue-tournament-draws` + `vue-tournament-draw-data`),
+ * sharing `drawCache` and deduplicating concurrent requests. Returns `null` when official draws are
+ * unavailable or empty (never triggering a multi-day `day-matches` fallback).
  */
-export async function fetchTournamentDrawMatches(
+export async function fetchPublishedDrawMatchesOnly(
   tournament: BwfTournament,
-  options?: { forceRefresh?: boolean },
-): Promise<TournamentDrawFetchResult> {
+  options?: { forceRefresh?: boolean; maxAgeMs?: number },
+): Promise<TournamentDrawFetchResult | null> {
   const cacheKey = drawCacheKeyFor(tournament)
   if (!options?.forceRefresh && cacheKey) {
     const cached = drawCache.get(cacheKey)
-    if (cached) {
+    if (
+      cached &&
+      cached.source === 'official-draws' &&
+      (options?.maxAgeMs === undefined || Date.now() - cached.fetchedAtMs <= options.maxAgeMs)
+    ) {
       return cached
+    }
+    const inFlight = publishedDrawInFlight.get(cacheKey)
+    if (inFlight) {
+      return inFlight
     }
   }
 
-  const official = await fetchPublishedDrawsForTournament(tournament)
-  if (official && official.publishedDraws.length > 0) {
+  const request = (async (): Promise<TournamentDrawFetchResult | null> => {
+    const official = await fetchPublishedDrawsForTournament(tournament)
+    if (!official || official.publishedDraws.length === 0) {
+      return null
+    }
     const payload: TournamentDrawFetchResult = {
       source: 'official-draws',
       publishedDraws: official.publishedDraws,
@@ -612,6 +640,111 @@ export async function fetchTournamentDrawMatches(
       drawCache.set(cacheKey, payload)
     }
     return payload
+  })()
+
+  if (cacheKey) {
+    publishedDrawInFlight.set(cacheKey, request)
+  }
+  try {
+    return await request
+  } finally {
+    if (cacheKey && publishedDrawInFlight.get(cacheKey) === request) {
+      publishedDrawInFlight.delete(cacheKey)
+    }
+  }
+}
+
+function resolveDrawMatchVenueIsoDate(match: DayMatch, sourceTimeZone: string): string | null {
+  const localPrefix = extractIsoDate(match.matchTime)
+  if (localPrefix) {
+    return localPrefix
+  }
+  const utcRaw = match.matchTimeUtc?.trim()
+  if (utcRaw) {
+    const parsed = /^(\d{4})-(\d{1,2})-(\d{1,2})[ T](\d{1,2}):(\d{2})(?::(\d{2}))?(?:\.\d+)?(?:Z)?$/i.exec(utcRaw)
+    if (parsed) {
+      const utcInstant = new Date(
+        Date.UTC(
+          Number(parsed[1]),
+          Number(parsed[2]) - 1,
+          Number(parsed[3]),
+          Number(parsed[4]),
+          Number(parsed[5]),
+          parsed[6] ? Number(parsed[6]) : 0,
+        ),
+      )
+      if (!Number.isNaN(utcInstant.getTime())) {
+        try {
+          const offsetMs = getTimeZoneOffsetMs(sourceTimeZone, utcInstant)
+          const shifted = new Date(utcInstant.getTime() + offsetMs)
+          return `${shifted.getUTCFullYear()}-${String(shifted.getUTCMonth() + 1).padStart(2, '0')}-${String(shifted.getUTCDate()).padStart(2, '0')}`
+        } catch {
+          return extractIsoDate(utcRaw)
+        }
+      }
+    }
+  }
+  return extractIsoDate(match.time)
+}
+
+/**
+ * Extracts real (non-Bye) matches scheduled on `contextDate` (`YYYY-MM-DD`) from published draw
+ * match data so daily schedule views can supplement incomplete `day-matches` responses.
+ */
+export function extractDrawMatchesForDate(
+  matches: readonly DayMatch[],
+  contextDate: string,
+  sourceTimeZone: string,
+): DayMatch[] {
+  if (!isValidIsoDate(contextDate)) {
+    return []
+  }
+  const result: DayMatch[] = []
+  for (const match of matches) {
+    if (!match) {
+      continue
+    }
+    if (isExplicitByeTeam(match.team1) || isExplicitByeTeam(match.team2)) {
+      continue
+    }
+    const has1 = hasRealParticipant(match.team1)
+    const has2 = hasRealParticipant(match.team2)
+    if (!has1 && !has2) {
+      continue
+    }
+    const hasScore = Array.isArray(match.score) && match.score.length > 0
+    if (has1 !== has2 && !hasScore && match.winner !== 0 && match.matchStatus !== 'O') {
+      continue
+    }
+    const matchDate = resolveDrawMatchVenueIsoDate(match, sourceTimeZone)
+    if (matchDate === contextDate) {
+      result.push(match)
+    }
+  }
+  return result
+}
+
+/**
+ * Fetches tournament draws from BWF's official `vue-tournament-draws` + `vue-tournament-draw-data`
+ * endpoints first (which include published brackets even for upcoming tournaments before daily
+ * schedules are posted), and automatically falls back to `day-matches` across tournament dates if
+ * official draw endpoints are unavailable or empty.
+ */
+export async function fetchTournamentDrawMatches(
+  tournament: BwfTournament,
+  options?: { forceRefresh?: boolean; maxAgeMs?: number },
+): Promise<TournamentDrawFetchResult> {
+  const cacheKey = drawCacheKeyFor(tournament)
+  if (!options?.forceRefresh && cacheKey) {
+    const cached = drawCache.get(cacheKey)
+    if (cached && (options?.maxAgeMs === undefined || Date.now() - cached.fetchedAtMs <= options.maxAgeMs)) {
+      return cached
+    }
+  }
+
+  const official = await fetchPublishedDrawMatchesOnly(tournament, options)
+  if (official && official.publishedDraws.length > 0) {
+    return official
   }
 
   const dates = getTournamentDateRange(tournament)

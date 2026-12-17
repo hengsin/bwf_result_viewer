@@ -154,13 +154,42 @@ function isUnplayedWalkover(match: DayMatch): boolean {
   return !hasScore && !hasDuration
 }
 
+function fallbackMatchIdentifier(match: DayMatch): string {
+  const code = match.code?.trim()
+  if (code) {
+    const ev = (match.eventName || match.drawCode || '').trim().toUpperCase()
+    return ev ? `code-${ev}-${code}` : `code-${code}`
+  }
+  const parts = [
+    match.drawCode || match.drawName || match.eventName || '',
+    match.roundName || '',
+    match.matchTypeNo || '',
+    formatTeamSummary(match.team1),
+    formatTeamSummary(match.team2),
+  ]
+    .map((part) => part.trim())
+    .filter(Boolean)
+  return parts.join('|') || 'match'
+}
+
 export function getMatchKey(match: DayMatch, fallbackTournamentCode = ''): string {
   const scope = (match.tournamentCode || fallbackTournamentCode || 'tmt').trim()
-  return `${scope}:${match.id}`
+  if (typeof match.id === 'number' && Number.isFinite(match.id) && match.id > 0) {
+    return `${scope}:${match.id}`
+  }
+  return `${scope}:${fallbackMatchIdentifier(match)}`
 }
 
 export function toMatchAnchorId(match: DayMatch): string {
-  return `match-${match.id}`
+  if (typeof match.id === 'number' && Number.isFinite(match.id) && match.id > 0) {
+    return `match-${match.id}`
+  }
+  const slug = fallbackMatchIdentifier(match)
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 64)
+  return `match-${slug || 'slot'}`
 }
 
 export function toSafeHttpsUrl(url: string | null | undefined): string | null {
@@ -188,7 +217,10 @@ export function playerDisplayName(player: BwfPlayer): string {
   )
 }
 
-export function formatTeamSummary(team: BwfTeam): string {
+export function formatTeamSummary(team: BwfTeam | null | undefined): string {
+  if (!team) {
+    return 'TBD'
+  }
   const names = (team.players ?? []).map(playerDisplayName).filter(Boolean)
   if (names.length > 0) {
     return names.join(' / ')
@@ -316,6 +348,7 @@ function resolveMatchScheduledInstant(
   match: DayMatch,
   sourceTimeZone: string,
   isManualSourceTimeZone: boolean,
+  contextDate = '',
 ): Date {
   const wallParts = parseMatchTimeParts(match.matchTime)
   const wallInstant = wallParts
@@ -349,6 +382,19 @@ function resolveMatchScheduledInstant(
     return wallInstant
   } else if (utcInstant) {
     return utcInstant
+  }
+
+  const contextMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(contextDate.trim())
+  if (contextMatch) {
+    return sourceWallTimeToInstant(
+      Number(contextMatch[1]),
+      Number(contextMatch[2]),
+      Number(contextMatch[3]),
+      0,
+      0,
+      0,
+      sourceTimeZone,
+    )
   }
 
   const now = new Date()
@@ -818,7 +864,7 @@ export function buildOrderedScheduleViews(
   for (const match of matches) {
     const courtName = match.courtName && match.courtName.trim() !== '' ? match.courtName.trim() : 'Court TBC'
     const matchKey = getMatchKey(match, tournamentCode)
-    const instant = resolveMatchScheduledInstant(match, sourceTimeZone, isManualSourceTimeZone)
+    const instant = resolveMatchScheduledInstant(match, sourceTimeZone, isManualSourceTimeZone, contextDate)
     const formattedScheduledTime = formatTimeOfDay(instant, localTz, intlLocale)
     const rawActualStartMs = Object.hasOwn(actualStartTimes, matchKey) ? actualStartTimes[matchKey] : undefined
     const canShowActualStart =
@@ -927,6 +973,22 @@ function resolveCourtLocation(locationName: string | null | undefined, fallbackV
   return trimmedFallback && !MAIN_LOCATION_PATTERN.test(trimmedFallback) ? trimmedFallback : ''
 }
 
+function extractCourtSortKey(name: string, matches: readonly MatchTimeView[]): { isTbc: boolean; num: number } {
+  const trimmed = name.trim()
+  if (!trimmed || /^court\s+tbc$/i.test(trimmed)) {
+    return { isTbc: true, num: Number.MAX_SAFE_INTEGER }
+  }
+  const matchNum = /\b(\d+)\b/.exec(trimmed)
+  if (matchNum) {
+    return { isTbc: false, num: Number(matchNum[1]) }
+  }
+  const apiIndex = matches.find((m) => typeof m.match.courtIndex === 'number' && m.match.courtIndex > 0)?.match.courtIndex
+  if (apiIndex !== undefined) {
+    return { isTbc: false, num: apiIndex }
+  }
+  return { isTbc: false, num: Number.MAX_SAFE_INTEGER - 1 }
+}
+
 export function groupViewsByCourt(views: MatchTimeView[], fallbackVenue: string): CourtBlock[] {
   const ordered: CourtBlock[] = []
   const courtIndex = new Map<string, number>()
@@ -955,6 +1017,22 @@ export function groupViewsByCourt(views: MatchTimeView[], fallbackVenue: string)
   for (const block of ordered) {
     block.matches.sort((a, b) => a.courtOrderIndex - b.courtOrderIndex)
   }
+
+  const originalOrder = new Map<string, number>()
+  ordered.forEach((block, idx) => {
+    originalOrder.set(block.id, idx)
+  })
+  ordered.sort((a, b) => {
+    const keyA = extractCourtSortKey(a.name, a.matches)
+    const keyB = extractCourtSortKey(b.name, b.matches)
+    if (keyA.isTbc !== keyB.isTbc) {
+      return keyA.isTbc ? 1 : -1
+    }
+    if (keyA.num !== keyB.num) {
+      return keyA.num - keyB.num
+    }
+    return (originalOrder.get(a.id) ?? 0) - (originalOrder.get(b.id) ?? 0)
+  })
 
   return ordered
 }

@@ -119,15 +119,33 @@ export function withBwfHeaders(init: RequestInit = {}): RequestInit {
   return { ...init, headers }
 }
 
+function appendCacheBustParam(url: string): string {
+  const separator = url.includes('?') ? '&' : '?'
+  const token = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
+  return `${url}${separator}_cb=${token}`
+}
+
 /**
  * Fetches a BWF Extranet JSON endpoint. In the Capacitor shell this prefers the WebView's own
  * network stack (when available) over `CapacitorHttp`, because the native proxy's GET requests
  * are sent through Android's `HttpURLConnection`, which Cloudflare can reject with HTTP 403.
  * The Extranet API reflects any `Origin`, so the WebView fetch is not blocked by CORS.
+ *
+ * Uses `cache: 'no-store'` to avoid stale conditional revalidation (`304 Not Modified`) errors
+ * across iframe/CDN cache layers, and retries once with a cache-busting parameter if a proxy
+ * or edge still returns HTTP 304.
  */
-export function bwfFetch(input: string, init?: RequestInit): Promise<Response> {
+export async function bwfFetch(input: string, init?: RequestInit): Promise<Response> {
   const webViewFetch = getWebViewFetch()
-  return webViewFetch ? webViewFetch(input, init) : fetch(input, init)
+  const doFetch = (url: string, options?: RequestInit) =>
+    webViewFetch ? webViewFetch(url, options) : fetch(url, options)
+
+  const requestInit: RequestInit = init?.cache ? init : { ...init, cache: 'no-store' }
+  const res = await doFetch(input, requestInit)
+  if (res.status !== 304) {
+    return res
+  }
+  return doFetch(appendCacheBustParam(input), { ...requestInit, cache: 'no-store' })
 }
 
 // The Extranet JSON API reflects any Origin (`vary: Origin`), so every build (web, extension,
@@ -370,11 +388,301 @@ export function extractTournamentIdFromUrl(rawUrl: string): string | null {
   return match ? match[1] : null
 }
 
-export async function fetchDayMatches(tournamentCode: string, date: string): Promise<DayMatch[]> {
+const LIVE_MATCH_STATUSES = new Set(['P', 'C', 'W', 'H'])
+const FINISHED_MATCH_STATUSES = new Set(['F', 'O'])
+
+function canonicalDisciplineCode(value: string | null | undefined): string {
+  const text = (value ?? '').trim()
+  if (!text) {
+    return ''
+  }
+  if (/\bws\b|\bwomen'?s?\s+singles?\b/i.test(text)) return 'WS'
+  if (/\bms\b|\bmen'?s?\s+singles?\b/i.test(text)) return 'MS'
+  if (/\bwd\b|\bwomen'?s?\s+doubles?\b/i.test(text)) return 'WD'
+  if (/\bmd\b|\bmen'?s?\s+doubles?\b/i.test(text)) return 'MD'
+  if (/\bxd\b|\bmixed\s+doubles?\b/i.test(text)) return 'XD'
+  return text.toUpperCase()
+}
+
+function buildTeamIdentitySignature(team: BwfTeam | null | undefined): string {
+  if (!team) {
+    return ''
+  }
+  const players = Array.isArray(team.players) ? team.players : []
+  const ids = players
+    .map((p) => (p?.id != null ? String(p.id).trim() : ''))
+    .filter(Boolean)
+    .sort()
+  if (ids.length > 0) {
+    return `id:${ids.join('+')}`
+  }
+  const names = players
+    .map((p) =>
+      normalizeWhitespace(p?.nameDisplay || [p?.firstName, p?.lastName].filter(Boolean).join(' ') || p?.nameShort).toLowerCase(),
+    )
+    .filter(Boolean)
+    .sort()
+  if (names.length > 0) {
+    return `name:${names.join('+')}`
+  }
+  const teamName = normalizeWhitespace(team.teamName).toLowerCase()
+  return teamName && teamName !== 'bye' && teamName !== 'tbd' && teamName !== 'qualifier' ? `team:${teamName}` : ''
+}
+
+function teamHasPlayers(team: BwfTeam | null | undefined): boolean {
+  return Boolean(team && Array.isArray(team.players) && team.players.length > 0)
+}
+
+function matchProgressRank(match: DayMatch): number {
+  if (FINISHED_MATCH_STATUSES.has(match.matchStatus) || match.winner === 1 || match.winner === 2) {
+    return 3
+  }
+  if (LIVE_MATCH_STATUSES.has(match.matchStatus)) {
+    return 2
+  }
+  if (match.matchStatus === 'S') {
+    return 1
+  }
+  return 0
+}
+
+function matchScoreRichness(match: DayMatch): number {
+  if (!Array.isArray(match.score) || match.score.length === 0) {
+    return 0
+  }
+  let totalPoints = 0
+  for (const set of match.score) {
+    totalPoints += Number(set?.home ?? 0) + Number(set?.away ?? 0)
+  }
+  return match.score.length * 100 + totalPoints
+}
+
+function pickRicherTeam(base: BwfTeam | null | undefined, incoming: BwfTeam | null | undefined): BwfTeam {
+  if (teamHasPlayers(base)) {
+    return base!
+  }
+  if (teamHasPlayers(incoming)) {
+    return incoming!
+  }
+  if (base?.teamName?.trim()) {
+    return base
+  }
+  if (incoming) {
+    return incoming
+  }
+  return base ?? {
+    countryCode: null,
+    countryFlagUrl: null,
+    teamId: null,
+    teamName: null,
+    players: [],
+    linkName: null,
+  }
+}
+
+function mergeTwoMatches(base: DayMatch, incoming: DayMatch): DayMatch {
+  const baseProgress = matchProgressRank(base)
+  const incomingProgress = matchProgressRank(incoming)
+  const baseScore = matchScoreRichness(base)
+  const incomingScore = matchScoreRichness(incoming)
+
+  const preferIncomingResult =
+    incomingProgress > baseProgress ||
+    (incomingProgress === baseProgress && incomingScore > baseScore)
+
+  const resultSrc = preferIncomingResult ? incoming : base
+  const fallbackResultSrc = preferIncomingResult ? base : incoming
+
+  const score =
+    Array.isArray(resultSrc.score) && resultSrc.score.length > 0
+      ? resultSrc.score
+      : Array.isArray(fallbackResultSrc.score)
+        ? fallbackResultSrc.score
+        : []
+
+  const duration =
+    typeof resultSrc.duration === 'number' && resultSrc.duration > 0
+      ? resultSrc.duration
+      : typeof fallbackResultSrc.duration === 'number' && fallbackResultSrc.duration > 0
+        ? fallbackResultSrc.duration
+        : null
+
+  return {
+    ...base,
+    id: base.id > 0 ? base.id : incoming.id,
+    code: base.code?.trim() || incoming.code?.trim() || '',
+    tournamentCode: base.tournamentCode?.trim() || incoming.tournamentCode?.trim() || '',
+    tournamentName: base.tournamentName?.trim() || incoming.tournamentName?.trim() || '',
+    scoreStatus: resultSrc.scoreStatus || fallbackResultSrc.scoreStatus || 0,
+    scoreStatusValue: resultSrc.scoreStatusValue?.trim() || fallbackResultSrc.scoreStatusValue?.trim() || '',
+    winner: resultSrc.winner === 1 || resultSrc.winner === 2 ? resultSrc.winner : fallbackResultSrc.winner,
+    team1: pickRicherTeam(base.team1, incoming.team1),
+    team2: pickRicherTeam(base.team2, incoming.team2),
+    team1seed: base.team1seed || incoming.team1seed || null,
+    team2seed: base.team2seed || incoming.team2seed || null,
+    matchTime: base.matchTime?.trim() || incoming.matchTime?.trim() || '',
+    matchTimeUtc: base.matchTimeUtc?.trim() || incoming.matchTimeUtc?.trim() || '',
+    matchStatus: resultSrc.matchStatus?.trim() || fallbackResultSrc.matchStatus?.trim() || 'N',
+    matchStatusValue: resultSrc.matchStatusValue?.trim() || fallbackResultSrc.matchStatusValue?.trim() || '',
+    oopRound: base.oopRound?.trim() || incoming.oopRound?.trim() || '',
+    oopText: base.oopText?.trim() || incoming.oopText?.trim() || '',
+    oopTypeId: base.oopTypeId || incoming.oopTypeId || 0,
+    eventName: base.eventName?.trim() || incoming.eventName?.trim() || '',
+    roundName: base.roundName?.trim() || incoming.roundName?.trim() || '',
+    drawName: base.drawName?.trim() || incoming.drawName?.trim() || '',
+    drawCode: base.drawCode?.trim() || incoming.drawCode?.trim() || '',
+    courtName: base.courtName?.trim() || incoming.courtName?.trim() || '',
+    courtCode: base.courtCode?.trim() || incoming.courtCode?.trim() || '',
+    courtIndex: base.courtIndex || incoming.courtIndex || 0,
+    locationName: base.locationName?.trim() || incoming.locationName?.trim() || '',
+    duration,
+    time: base.time?.trim() || incoming.time?.trim() || '',
+    matchOrder: base.matchOrder ?? incoming.matchOrder ?? null,
+    matchTypeId: base.matchTypeId || incoming.matchTypeId || 0,
+    matchTypeValue: base.matchTypeValue?.trim() || incoming.matchTypeValue?.trim() || '',
+    matchTypeNo: base.matchTypeNo?.trim() || incoming.matchTypeNo?.trim() || null,
+    reliability: base.reliability || incoming.reliability || 0,
+    serve: base.serve ?? incoming.serve ?? null,
+    service: base.service ?? incoming.service ?? null,
+    score,
+    matches: Array.isArray(base.matches) && base.matches.length > 0 ? base.matches : incoming.matches ?? [],
+  }
+}
+
+/**
+ * Merges two lists of `DayMatch` records from different BWF endpoints (e.g. `order=2`, `order=1`,
+ * and published draws) without duplicates, preserving court/OOP scheduling details and preferring
+ * the most up-to-date match status, winner, and score.
+ */
+export function mergeDayMatches(primary: readonly DayMatch[], supplement: readonly DayMatch[]): DayMatch[] {
+  const merged: DayMatch[] = []
+  const byId = new Map<number, number>()
+  const byCode = new Map<string, number>()
+  const byDirectPair = new Map<string, number>()
+  const byUnorderedPair = new Map<string, number>()
+
+  const registerKeys = (match: DayMatch, index: number) => {
+    if (typeof match.id === 'number' && Number.isFinite(match.id) && match.id > 0) {
+      byId.set(match.id, index)
+    }
+    const event = canonicalDisciplineCode(match.eventName || match.drawName)
+    const code = match.code?.trim()
+    if (code) {
+      byCode.set(`${event}|${code}`, index)
+    }
+    const sig1 = buildTeamIdentitySignature(match.team1)
+    const sig2 = buildTeamIdentitySignature(match.team2)
+    if (sig1 && sig2) {
+      byDirectPair.set(`${event}|${sig1}|${sig2}`, index)
+      const [a, b] = sig1 <= sig2 ? [sig1, sig2] : [sig2, sig1]
+      byUnorderedPair.set(`${event}|${a}|${b}`, index)
+    }
+  }
+
+  const findExisting = (match: DayMatch): { index: number; flipped: boolean } | null => {
+    if (typeof match.id === 'number' && Number.isFinite(match.id) && match.id > 0) {
+      const idx = byId.get(match.id)
+      if (idx !== undefined) {
+        return { index: idx, flipped: false }
+      }
+    }
+    const event = canonicalDisciplineCode(match.eventName || match.drawName)
+    const code = match.code?.trim()
+    if (code) {
+      const idx = byCode.get(`${event}|${code}`)
+      if (idx !== undefined) {
+        return { index: idx, flipped: false }
+      }
+    }
+    const sig1 = buildTeamIdentitySignature(match.team1)
+    const sig2 = buildTeamIdentitySignature(match.team2)
+    if (sig1 && sig2) {
+      const directIdx = byDirectPair.get(`${event}|${sig1}|${sig2}`)
+      if (directIdx !== undefined) {
+        return { index: directIdx, flipped: false }
+      }
+      const [a, b] = sig1 <= sig2 ? [sig1, sig2] : [sig2, sig1]
+      const unorderedIdx = byUnorderedPair.get(`${event}|${a}|${b}`)
+      if (unorderedIdx !== undefined) {
+        return { index: unorderedIdx, flipped: true }
+      }
+    }
+    return null
+  }
+
+  const ingest = (list: readonly DayMatch[]) => {
+    for (const match of list) {
+      if (!match || typeof match !== 'object') {
+        continue
+      }
+      const found = findExisting(match)
+      if (found === null) {
+        const nextIndex = merged.length
+        merged.push(match)
+        registerKeys(match, nextIndex)
+      } else if (!found.flipped) {
+        merged[found.index] = mergeTwoMatches(merged[found.index]!, match)
+        registerKeys(merged[found.index]!, found.index)
+      }
+    }
+  }
+
+  ingest(primary)
+  ingest(supplement)
+  return merged
+}
+
+function flattenDayMatches(items: DayMatch[]): DayMatch[] {
+  const out: DayMatch[] = []
+  for (const item of items) {
+    if (!item || typeof item !== 'object') {
+      continue
+    }
+    if (item.isTeamMatch && Array.isArray(item.matches) && item.matches.length > 0) {
+      for (const child of item.matches) {
+        if (!child || typeof child !== 'object') {
+          continue
+        }
+        out.push({
+          ...child,
+          tournamentCode: child.tournamentCode || item.tournamentCode,
+          tournamentName: child.tournamentName || item.tournamentName,
+          courtName: child.courtName?.trim() || item.courtName?.trim() || '',
+          courtCode: child.courtCode?.trim() || item.courtCode?.trim() || '',
+          courtIndex: child.courtIndex || item.courtIndex || 0,
+          locationName: child.locationName?.trim() || item.locationName?.trim() || '',
+          matchTime: child.matchTime?.trim() || item.matchTime?.trim() || '',
+          matchTimeUtc: child.matchTimeUtc?.trim() || item.matchTimeUtc?.trim() || '',
+          roundName: child.roundName?.trim() || item.roundName?.trim() || '',
+        })
+      }
+      continue
+    }
+    out.push(item)
+  }
+  return out
+}
+
+function extractDayMatchArray(payload: unknown): DayMatch[] {
+  if (Array.isArray(payload)) {
+    return flattenDayMatches(payload as DayMatch[])
+  }
+  if (payload && typeof payload === 'object') {
+    const obj = payload as Record<string, unknown>
+    for (const key of ['results', 'data', 'matches']) {
+      if (Array.isArray(obj[key])) {
+        return flattenDayMatches(obj[key] as DayMatch[])
+      }
+    }
+  }
+  return []
+}
+
+async function fetchDayMatchesWithOrder(tournamentCode: string, date: string, order: '1' | '2'): Promise<DayMatch[]> {
   const params = new URLSearchParams({
     tournamentCode,
     date,
-    order: '2',
+    order,
     court: '0',
   })
   const res = await bwfFetch(
@@ -384,8 +692,31 @@ export async function fetchDayMatches(tournamentCode: string, date: string): Pro
   if (!res.ok) {
     throw new Error(`BWF day matches request failed with status ${res.status}`)
   }
-  const data = (await res.json()) as DayMatch[]
-  return data
+  const data: unknown = await res.json()
+  return extractDayMatchArray(data)
+}
+
+export async function fetchDayMatches(tournamentCode: string, date: string): Promise<DayMatch[]> {
+  // Request both court/order-of-play view (`order=2`) and chronological view (`order=1`) in
+  // parallel: on some tournaments (especially International Challenge / Series events), `order=2`
+  // can omit matches without a court/OOP assignment that still appear in `order=1`.
+  const [byCourtResult, byTimeResult] = await Promise.allSettled([
+    fetchDayMatchesWithOrder(tournamentCode, date, '2'),
+    fetchDayMatchesWithOrder(tournamentCode, date, '1'),
+  ])
+
+  const byCourt = byCourtResult.status === 'fulfilled' ? byCourtResult.value : null
+  const byTime = byTimeResult.status === 'fulfilled' ? byTimeResult.value : null
+
+  if (byCourt === null && byTime === null) {
+    throw byCourtResult.status === 'rejected'
+      ? byCourtResult.reason
+      : new Error('BWF day matches request failed')
+  }
+  if (byCourt !== null && byTime !== null) {
+    return mergeDayMatches(byCourt, byTime)
+  }
+  return byCourt ?? byTime ?? []
 }
 
 export interface BwfDrawListItem {
